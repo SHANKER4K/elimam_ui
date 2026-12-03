@@ -77,7 +77,7 @@ export function CopyButton({
             const sourceUrl =
               typeof window !== "undefined" ? window.location.href : "";
             handleCopy(
-              `${citationText || text}\n\n— من موقع SHK Islam\n${sourceUrl}`,
+              `${citationText || text}\n\n— من موقع Elimam\n${sourceUrl}`,
               "مع المصدر",
             );
           }}

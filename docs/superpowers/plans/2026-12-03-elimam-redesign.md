@@ -85,7 +85,7 @@ The design's editor is paragraphs plus citation cards, with plain-text paste. Th
 - [x] Open all six views of the fixed prototype in a headless DOM with no script errors.
 - [ ] Look through the fixed prototype in a real browser. This is the reference for all later tasks.
 - [x] Branch from `master`. One PR per task.
-- [ ] Get a passing `build` on Node.
+- [x] Get a passing `build` on Node (Vercel preview of PR #26).
 
 **Baseline, 2026-12-03, Bun 1.3.11 with no Node and no `.env`** (use `bun --bun run …` where Node is missing):
 
@@ -94,13 +94,13 @@ The design's editor is paragraphs plus citation cards, with plain-text paste. Th
 | test | 20 pass, 0 fail |
 | typecheck | pass |
 | lint | 0 errors, 4 warnings |
-| build | **Not established.** Code compiles. Bun then crashed in the type-check step under a 2.5 GB memory cap; with that step skipped, page-data collection failed inside Bun's runtime |
+| build | passes on Vercel. It does not finish under Bun on a machine without Node |
 
 ## Task 1: Tokens, fonts, name
 
 **Files:** `src/app/globals.css`, `src/app/layout.tsx`, `DESIGN.md`, `src/lib/seo.ts`, `src/app/about/page.tsx`, `src/components/{app-sidebar,copy-button}.tsx`, the three `opengraph-image.tsx` files.
 
-- [ ] Map the prototype's tokens onto the shadcn variables so existing components change without edits:
+- [x] Map the prototype's tokens onto the shadcn variables so existing components change without edits:
 
   | Prototype | App variable |
   |---|---|
@@ -115,19 +115,20 @@ The design's editor is paragraphs plus citation cards, with plain-text paste. Th
   | radius 8px | `--radius` |
   | grade pairs | new `--grade-<name>-bg` / `--grade-<name>-fg` |
 
-- [ ] Put the dark values in the existing `.dark` block (next-themes stays); set `defaultTheme="system"`.
-- [ ] Load Noto Sans Arabic (400/600/700) and Noto Kufi Arabic (700) with `next/font/google`. The prototype embeds subsets of these; do not copy the base64. Remove Tajawal and Inter.
-- [ ] Scripture font: the prototype uses Amiri Quran, the app uses KFGQPC Uthmanic HAFS. Render a sample with small high letters, sajda and waqf marks in both against the stored `text_uthmani`. Switch only if Amiri Quran shows every mark correctly; otherwise keep KFGQPC.
-- [ ] Add the type scale, line heights and measures (`--measure: 780px`, `--prose: 68ch`).
-- [ ] `--meta` (#a39e98) is about 2.7:1 on white. Use it for decoration only; small text uses `--muted-foreground`.
-- [ ] Remove the grain overlay. Rename to Elimam. Rewrite `DESIGN.md` to describe the new system.
+- [x] Put the dark values in the existing `.dark` block (next-themes stays); set `defaultTheme="system"`.
+- [x] Load Noto Sans Arabic (variable, so existing 500 and 800 weights still work) and Noto Kufi Arabic (700) with `next/font/google`. The prototype embeds subsets of these; do not copy the base64. Remove Tajawal and Inter.
+- [x] Scripture font (**Amiri Quran chosen** after a side-by-side comparison; it contains all 69 distinct characters in the 6,236 verses of quran.com `text_uthmani`): the prototype uses Amiri Quran, the app uses KFGQPC Uthmanic HAFS. Render a sample with small high letters, sajda and waqf marks in both against the stored `text_uthmani`. Switch only if Amiri Quran shows every mark correctly; otherwise keep KFGQPC.
+- [x] Add the type scale, line heights and measures (`--measure: 780px`, `--prose: 68ch`).
+- [x] `--meta` (#a39e98) is about 2.7:1 on white. Use it for decoration only; small text uses `--muted-foreground`.
+- [x] Remove the grain overlay. Rename to Elimam. Rewrite `DESIGN.md` to describe the new system.
 
-**Check:** `grep -ri "shk" src` finds only the domain; every existing page is readable in both themes.
+**Check:** `grep -ri "shk" src` finds only the domain, two `localStorage` keys (renaming them would lose favorites and reading progress) and test data; every existing page is readable in both themes.
 
 ## Task 2: App shell and command palette
 
 **Files:** `src/components/app-sidebar.tsx`, `src/components/sidebar-profile.tsx`, `src/app/layout.tsx`, new `src/components/command-palette.tsx`, `src/proxy.ts`, `src/app/search/vector-search.tsx`.
 
+- [ ] Keep the Quran book image as the logo and icons; do not use the prototype's arch mark.
 - [ ] Sidebar order: workspace button, search (⌘K), new chat, Quran, hadith, themes, "ملاحظاتي" list with new-note, trash, user chip. Fetch notes from `/api/notes` with TanStack Query and invalidate on create, rename and delete. Hide the list when signed out.
 - [ ] Mobile: top bar plus the drawer the shadcn `Sidebar` already provides.
 - [ ] Palette on `ui/command`: pages, notes (`/api/notes?q=`), and "search by meaning", which opens `/search?q=…`. Add `?q=` support to the search page; it has none today. References are added in Task 4.

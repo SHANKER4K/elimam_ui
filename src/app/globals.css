@@ -5,131 +5,144 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.9821 0 0);
-  --foreground: oklch(0.2435 0 0);
-  --card: oklch(0.9911 0 0);
-  --card-foreground: oklch(0.2435 0 0);
-  --popover: oklch(0.9911 0 0);
-  --popover-foreground: oklch(0.2435 0 0);
-  --primary: oklch(0.4347 0.0547 42.0662);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.9237 0.0042 56.3712);
-  --secondary-foreground: oklch(0.3591 0.0934 40.2077);
-  --muted: oklch(0.9521 0 0);
-  --muted-foreground: oklch(0.5032 0 0);
-  --accent: oklch(0.931 0 0);
-  --accent-foreground: oklch(0.2435 0 0);
-  --destructive: oklch(0.6533 0.2343 32.6348);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.8822 0 0);
-  --input: oklch(0.8822 0 0);
-  --ring: oklch(0.4347 0.0547 42.0662);
-  --chart-1: oklch(0.4347 0.0547 42.0662);
-  --chart-2: oklch(0.92 0.0651 74.3695);
-  --chart-3: oklch(0.931 0 0);
-  --chart-4: oklch(0.9367 0.0523 75.5009);
-  --chart-5: oklch(0.4339 0.0619 40.8399);
-  --sidebar: oklch(0.9881 0 0);
-  --sidebar-foreground: oklch(0.2645 0 0);
-  --sidebar-primary: oklch(0.325 0 0);
-  --sidebar-primary-foreground: oklch(0.9881 0 0);
-  --sidebar-accent: oklch(0.9761 0 0);
-  --sidebar-accent-foreground: oklch(0.325 0 0);
-  --sidebar-border: oklch(0.9401 0 0);
-  --sidebar-ring: oklch(0.7731 0 0);
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  color-scheme: light;
+
+  --background: #ffffff;
+  --foreground: rgba(0, 0, 0, 0.95);
+  --card: #ffffff;
+  --card-foreground: rgba(0, 0, 0, 0.95);
+  --popover: #ffffff;
+  --popover-foreground: rgba(0, 0, 0, 0.95);
+  --primary: #0075de;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f5f4;
+  --secondary-foreground: #31302e;
+  --muted: #f6f5f4;
+  --muted-foreground: #615d59;
+  /* shadcn's "accent" is the hover surface; the brand colour is --primary. */
+  --accent: rgba(0, 0, 0, 0.05);
+  --accent-foreground: rgba(0, 0, 0, 0.95);
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: rgba(0, 0, 0, 0.1);
+  --input: rgba(0, 0, 0, 0.1);
+  --ring: #0075de;
+  --chart-1: #0075de;
+  --chart-2: #0062bd;
+  --chart-3: #615d59;
+  --chart-4: #efedea;
+  --chart-5: #31302e;
+  --sidebar: #f6f5f4;
+  --sidebar-foreground: #31302e;
+  --sidebar-primary: #0062bd;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(0, 0, 0, 0.07);
+  --sidebar-accent-foreground: rgba(0, 0, 0, 0.95);
+  --sidebar-border: rgba(0, 0, 0, 0.1);
+  --sidebar-ring: #0075de;
+
+  --surface-sunk: #efedea;
+
+  /* Hadith grades: one background/foreground pair each. very_daif shares mawdu's. */
+  --grade-sahih-bg: #e8faf0;
+  --grade-sahih-fg: #0f7a2c;
+  --grade-hasan-bg: #e6f6f5;
+  --grade-hasan-fg: #0f6b68;
+  --grade-daif-bg: #fdf1e7;
+  --grade-daif-fg: #8a3b00;
+  --grade-very_daif-bg: #fdeeee;
+  --grade-very_daif-fg: #a11212;
+  --grade-mawdu-bg: #fdeeee;
+  --grade-mawdu-fg: #a11212;
+  --grade-unknown-bg: #f1efed;
+  --grade-unknown-fg: #4a4744;
+  --caution-bg: #fdf6f0;
+  --caution-border: #f0d6bf;
+  --caution-fg: #8a3b00;
+
+  --shadow-2xs: 0 4px 18px rgba(0, 0, 0, 0.04), 0 2px 7.85px rgba(0, 0, 0, 0.027), 0 0.8px 2.93px rgba(0, 0, 0, 0.02);
+  --shadow-xs: 0 4px 18px rgba(0, 0, 0, 0.04), 0 2px 7.85px rgba(0, 0, 0, 0.027), 0 0.8px 2.93px rgba(0, 0, 0, 0.02);
+  --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.04), 0 2px 7.85px rgba(0, 0, 0, 0.027), 0 0.8px 2.93px rgba(0, 0, 0, 0.02);
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.04), 0 2px 7.85px rgba(0, 0, 0, 0.027), 0 0.8px 2.93px rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 4px 18px rgba(0, 0, 0, 0.04), 0 2px 7.85px rgba(0, 0, 0, 0.027), 0 0.8px 2.93px rgba(0, 0, 0, 0.02);
+  --shadow-lg: 0 1px 3px rgba(0, 0, 0, 0.02), 0 8px 24px rgba(0, 0, 0, 0.04), 0 24px 56px rgba(0, 0, 0, 0.06);
+  --shadow-xl: 0 1px 3px rgba(0, 0, 0, 0.02), 0 8px 24px rgba(0, 0, 0, 0.04), 0 24px 56px rgba(0, 0, 0, 0.06);
+  --shadow-2xl: 0 1px 3px rgba(0, 0, 0, 0.02), 0 8px 24px rgba(0, 0, 0, 0.04), 0 24px 56px rgba(0, 0, 0, 0.06);
+
+  --font-sans: var(--font-noto-sans), "Segoe UI", Tahoma, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
     "Courier New", monospace;
-  --radius: 1rem;
-  --shadow-x: 0;
-  --shadow-y: 3px;
-  --shadow-blur: 15px;
-  --shadow-spread: 2px;
-  --shadow-opacity: 0.13;
-  --shadow-color: oklch(0 0 0);
-  --shadow-2xs: 0 3px 15px 2px hsl(0 0% 0% / 0.07);
-  --shadow-xs: 0 3px 15px 2px hsl(0 0% 0% / 0.07);
-  --shadow-sm:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 1px 2px 1px hsl(0 0% 0% / 0.13);
-  --shadow:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 1px 2px 1px hsl(0 0% 0% / 0.13);
-  --shadow-md:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 2px 4px 1px hsl(0 0% 0% / 0.13);
-  --shadow-lg:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 4px 6px 1px hsl(0 0% 0% / 0.13);
-  --shadow-xl:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 8px 10px 1px hsl(0 0% 0% / 0.13);
-  --shadow-2xl: 0 3px 15px 2px hsl(0 0% 0% / 0.33);
-  --tracking-normal: 0em;
-  --spacing: 0.25rem;
+  --radius: 0.5rem;
+  --measure: 780px;
+  --prose: 68ch;
 }
 
 .dark {
-  --background: oklch(0.1776 0 0);
-  --foreground: oklch(0.9491 0 0);
-  --card: oklch(0.2134 0 0);
-  --card-foreground: oklch(0.9491 0 0);
-  --popover: oklch(0.2134 0 0);
-  --popover-foreground: oklch(0.9491 0 0);
-  --primary: oklch(0.9247 0.0524 66.1732);
-  --primary-foreground: oklch(0.265 0.0403 200.3102);
-  --secondary: oklch(0.3191 0.0256 64.2202);
-  --secondary-foreground: oklch(0.9247 0.0524 66.1732);
-  --muted: oklch(0.252 0 0);
-  --muted-foreground: oklch(0.7699 0 0);
-  --accent: oklch(0.285 0 0);
-  --accent-foreground: oklch(0.9491 0 0);
-  --destructive: oklch(0.6533 0.2343 32.6348);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.2396 0.0169 91.8104);
-  --input: oklch(0.4017 0 0);
-  --ring: oklch(0.9247 0.0524 66.1732);
-  --chart-1: oklch(0.9247 0.0524 66.1732);
-  --chart-2: oklch(0.3191 0.0256 64.2202);
-  --chart-3: oklch(0.285 0 0);
-  --chart-4: oklch(0.3517 0.0304 66.5671);
-  --chart-5: oklch(0.9245 0.0533 67.0855);
-  --sidebar: oklch(0.2069 0.0098 285.5081);
-  --sidebar-foreground: oklch(0.9674 0.0013 286.3752);
-  --sidebar-primary: oklch(0.4902 0.2693 263.7106);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.2707 0.0092 285.7705);
-  --sidebar-accent-foreground: oklch(0.9674 0.0013 286.3752);
-  --sidebar-border: oklch(0.2707 0.0092 285.7705);
-  --sidebar-ring: oklch(0.8686 0.0082 286.228);
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
-    "Courier New", monospace;
-  --radius: 1rem;
-  --shadow-x: 0;
-  --shadow-y: 3px;
-  --shadow-blur: 15px;
-  --shadow-spread: 2px;
-  --shadow-opacity: 0.13;
-  --shadow-color: oklch(0 0 0);
-  --shadow-2xs: 0 3px 15px 2px hsl(0 0% 0% / 0.07);
-  --shadow-xs: 0 3px 15px 2px hsl(0 0% 0% / 0.07);
-  --shadow-sm:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 1px 2px 1px hsl(0 0% 0% / 0.13);
-  --shadow:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 1px 2px 1px hsl(0 0% 0% / 0.13);
-  --shadow-md:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 2px 4px 1px hsl(0 0% 0% / 0.13);
-  --shadow-lg:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 4px 6px 1px hsl(0 0% 0% / 0.13);
-  --shadow-xl:
-    0 3px 15px 2px hsl(0 0% 0% / 0.13), 0 8px 10px 1px hsl(0 0% 0% / 0.13);
-  --shadow-2xl: 0 3px 15px 2px hsl(0 0% 0% / 0.33);
+  color-scheme: dark;
+
+  --background: #191817;
+  --foreground: rgba(255, 255, 255, 0.92);
+  --card: #191817;
+  --card-foreground: rgba(255, 255, 255, 0.92);
+  --popover: #191817;
+  --popover-foreground: rgba(255, 255, 255, 0.92);
+  --primary: #5aa9f5;
+  --primary-foreground: #0a1a28;
+  --secondary: #211f1d;
+  --secondary-foreground: #ece9e4;
+  --muted: #211f1d;
+  --muted-foreground: #a8a29a;
+  /* shadcn's "accent" is the hover surface; the brand colour is --primary. */
+  --accent: rgba(255, 255, 255, 0.06);
+  --accent-foreground: rgba(255, 255, 255, 0.92);
+  --destructive: #f3908d;
+  --destructive-foreground: #191817;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #5aa9f5;
+  --chart-1: #5aa9f5;
+  --chart-2: #8cc5fa;
+  --chart-3: #a8a29a;
+  --chart-4: #2a2724;
+  --chart-5: #ece9e4;
+  --sidebar: #211f1d;
+  --sidebar-foreground: #ece9e4;
+  --sidebar-primary: #8cc5fa;
+  --sidebar-primary-foreground: #0a1a28;
+  --sidebar-accent: rgba(255, 255, 255, 0.1);
+  --sidebar-accent-foreground: rgba(255, 255, 255, 0.92);
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: #5aa9f5;
+
+  --surface-sunk: #2a2724;
+
+  /* Hadith grades: one background/foreground pair each. very_daif shares mawdu's. */
+  --grade-sahih-bg: #12301d;
+  --grade-sahih-fg: #6ddc93;
+  --grade-hasan-bg: #112b2b;
+  --grade-hasan-fg: #5fd0ca;
+  --grade-daif-bg: #30210f;
+  --grade-daif-fg: #f0b071;
+  --grade-very_daif-bg: #331616;
+  --grade-very_daif-fg: #f3908d;
+  --grade-mawdu-bg: #331616;
+  --grade-mawdu-fg: #f3908d;
+  --grade-unknown-bg: #2a2724;
+  --grade-unknown-fg: #bdb7ae;
+  --caution-bg: #2b1d10;
+  --caution-border: #4d3317;
+  --caution-fg: #f0b071;
+
+  --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.5), 0 28px 60px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 2px 6px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.5), 0 28px 60px rgba(0, 0, 0, 0.45);
+  --shadow-2xl: 0 2px 6px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.5), 0 28px 60px rgba(0, 0, 0, 0.45);
 }
 
 @theme inline {
@@ -184,8 +197,14 @@
   --shadow-xl: var(--shadow-xl);
   --shadow-2xl: var(--shadow-2xl);
 
-  --font-arabic: var(--font-tajawal);
-  --font-quran: var(--font-uthmanic);
+  --font-arabic: var(--font-sans);
+  --font-display: var(--font-noto-kufi), var(--font-sans);
+  --font-quran: var(--font-amiri-quran), serif;
+
+  /* Only the steps Tailwind lacks. Its own sizes stay until each page is restyled. */
+  --text-2xs: 12px;
+  --text-display: 34px;
+  --leading-scripture: 2.05;
 }
 
 @layer base {
@@ -194,7 +213,15 @@
   }
   body {
     @apply bg-background text-foreground;
+    line-height: 1.7;
   }
+}
+
+/* Titles use the Kufi face. Unlayered so it wins over the font-arabic utility
+   already on existing headings; no tracking, which breaks Arabic joining. */
+h1 {
+  font-family: var(--font-noto-kufi), var(--font-sans);
+  letter-spacing: normal !important;
 }
 
 .callout {
@@ -243,7 +270,7 @@
     transition-property:
       color, background-color, border-color, opacity, transform;
     transition-duration: 150ms;
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 

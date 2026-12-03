@@ -70,7 +70,7 @@ export default async function HadithDetailPage({
       <CreativeWorkJsonLd
         name={`${hadith.bookNameAr} - حديث رقم ${hadith.number}`}
         text={hadith.text}
-        author="SHK Islam"
+        author="Elimam"
         url={`${SITE_URL}/hadith/${bookSlug}/${hadithId}`}
       />
       <div className="mb-6">

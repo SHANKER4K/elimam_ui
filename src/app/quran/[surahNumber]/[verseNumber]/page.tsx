@@ -57,7 +57,7 @@ export default async function VerseDetailPage({
       <CreativeWorkJsonLd
         name={`سورة ${ayah.surahNameAr} - الآية ${ayah.numberInSurah}`}
         text={ayah.textUthmani}
-        author="SHK Islam"
+        author="Elimam"
         url={`${SITE_URL}/quran/${surahNum}/${verseNum}`}
       />
       <div className="mb-6">
