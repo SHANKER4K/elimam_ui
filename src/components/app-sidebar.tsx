@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -17,9 +17,6 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,
@@ -28,7 +25,6 @@ import { Button } from "@/components/ui/button";
 import {
   BookOpen,
   BookMarked,
-  FileText,
   Library,
   Search,
   TextSearch,
@@ -43,7 +39,8 @@ import {
 import Logo from "@/assets/logo.png";
 import { SidebarProfile } from "@/components/sidebar-profile";
 import { openCommandPalette } from "@/components/command-palette";
-import { useCreateNote, useNotes } from "@/components/notebook/use-notes";
+import { useCreateNote } from "@/components/notebook/use-notes";
+import { NotesExplorer } from "@/components/notebook/notes-explorer";
 import type { AppAuthClient } from "@/lib/auth-client";
 
 const navItems = [
@@ -74,44 +71,26 @@ function NavItem({ href, label, icon: Icon }: (typeof navItems)[number]) {
   );
 }
 
-function MyNotes({ userId }: { userId: string }) {
+function MyNotes({ onOpen }: { onOpen: () => void }) {
   const pathname = usePathname();
-  const { data: notes = [] } = useNotes(userId);
   const { create, busy } = useCreateNote();
   return (
     <SidebarGroup>
       <SidebarGroupContent>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild isActive={pathname === "/notes"} tooltip="ملاحظاتي">
-              <Link href="/notes">
-                <NotebookPen className="size-4 stroke-[1.5]" />
-                <span>ملاحظاتي</span>
-              </Link>
+            <SidebarMenuButton onClick={onOpen} isActive={pathname.startsWith("/notes")} tooltip="ملاحظاتي">
+              <NotebookPen className="size-4 stroke-[1.5]" />
+              <span>ملاحظاتي</span>
             </SidebarMenuButton>
             <SidebarMenuAction
-              onClick={create}
+              onClick={() => create()}
               disabled={busy}
               aria-label="ملاحظة جديدة"
               title="ملاحظة جديدة"
             >
               <Plus />
             </SidebarMenuAction>
-            <SidebarMenuSub>
-              {notes.map((n) => (
-                <SidebarMenuSubItem key={n.id}>
-                  <SidebarMenuSubButton
-                    asChild
-                    isActive={pathname === `/notes/${n.id}`}
-                  >
-                    <Link href={`/notes/${n.id}`}>
-                      <FileText className="stroke-[1.5]" />
-                      <span dir="auto">{n.title || "بلا عنوان"}</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              ))}
-            </SidebarMenuSub>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroupContent>
@@ -122,7 +101,9 @@ function MyNotes({ userId }: { userId: string }) {
 export function AppSidebar() {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
-  const { setOpenMobile } = useSidebar();
+  const { setOpen, setOpenMobile, state, isMobile } = useSidebar();
+  // The notes explorer is drawn over the sidebar; it starts open on note pages.
+  const [explorer, setExplorer] = useState(() => pathname.startsWith("/notes"));
   const { authClient } = useAuth<AppAuthClient>();
   const { data: session } = useSession(authClient);
 
@@ -180,10 +161,19 @@ export function AppSidebar() {
         {session?.user && (
           <>
             <SidebarSeparator />
-            <MyNotes userId={session.user.id} />
+            <MyNotes
+              onOpen={() => {
+                setOpen(true);
+                setExplorer(true);
+              }}
+            />
           </>
         )}
       </SidebarContent>
+
+      {explorer && session?.user && (isMobile || state === "expanded") && (
+        <NotesExplorer userId={session.user.id} onClose={() => setExplorer(false)} />
+      )}
 
       <SidebarFooter className="border-t border-sidebar-border">
         <SidebarMenu>

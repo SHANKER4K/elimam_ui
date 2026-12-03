@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-export type NoteRow = { id: string; title: string };
+import type { FolderRow, NoteRow } from "@/lib/notes-tree";
+
+export type { FolderRow, NoteRow };
 
 /** The signed-in user's notes, newest first; `q` filters by title. */
 export function useNotes(userId: string | undefined, q = "", enabled = true) {
@@ -22,19 +24,40 @@ export function useNotes(userId: string | undefined, q = "", enabled = true) {
   });
 }
 
+/** The signed-in user's note folders, flat. */
+export function useFolders(userId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["note-folders", userId],
+    enabled: !!userId && enabled,
+    queryFn: async () => {
+      const r = await fetch("/api/notes/folders");
+      if (!r.ok) throw new Error(`folders ${r.status}`);
+      return (await r.json()) as FolderRow[];
+    },
+  });
+}
+
+/** Refetch notes and folders after any change to either. */
 export function useRefreshNotes() {
   const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: ["notes"] });
+  return () => {
+    client.invalidateQueries({ queryKey: ["notes"] });
+    client.invalidateQueries({ queryKey: ["note-folders"] });
+  };
 }
 
 export function useCreateNote() {
   const router = useRouter();
   const refresh = useRefreshNotes();
   const [busy, setBusy] = useState(false);
-  async function create() {
+  async function create(folderId: string | null = null) {
     setBusy(true);
     try {
-      const r = await fetch("/api/notes", { method: "POST" });
+      const r = await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ folderId }),
+      });
       if (!r.ok) throw new Error();
       const { id } = await r.json();
       refresh();

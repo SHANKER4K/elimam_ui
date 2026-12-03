@@ -2,7 +2,7 @@ import { and, eq, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { noteCitations, noteLinks, notes } from "@/db/schema";
 import { extractRefs, type NoteDoc } from "@/lib/notes";
-import { UUID_RE, currentUserId, notFound, unauthorized } from "@/lib/notes-server";
+import { UUID_RE, currentUserId, folderTarget, notFound, unauthorized } from "@/lib/notes-server";
 
 type Ctx = { params: Promise<{ id: string }> };
 const MAX_DOC_BYTES = 1_000_000;
@@ -30,7 +30,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   return Response.json({ ...note, backlinks });
 }
 
-// PATCH { title?, md? } — autosave. Re-derives the citation/link index from
+// PATCH { title?, md?, folderId? } — autosave and moves. Re-derives the citation/link index from
 // the Markdown in the same transaction so backlinks never drift from content.
 export async function PATCH(req: Request, { params }: Ctx) {
   const userId = await currentUserId();
@@ -42,7 +42,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (raw.length > MAX_DOC_BYTES) {
     return Response.json({ message: "Note too large" }, { status: 413 });
   }
-  let body: { title?: unknown; md?: unknown; doc?: unknown };
+  let body: { title?: unknown; md?: unknown; doc?: unknown; folderId?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
@@ -56,6 +56,9 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const md = body.md as string | undefined;
   const patch: Partial<typeof notes.$inferInsert> = { updatedAt: new Date() };
   if (typeof body.title === "string") patch.title = body.title.slice(0, 500);
+  const folderId = await folderTarget(body.folderId, userId);
+  if (folderId === false) return Response.json({ message: "Unknown folder" }, { status: 400 });
+  if (folderId !== undefined) patch.folderId = folderId;
   if (md !== undefined) {
     // Keep a pre-Markdown note's original blocks, so the conversion can be redone.
     const old = note.doc as unknown[] | NoteDoc;

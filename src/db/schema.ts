@@ -623,6 +623,25 @@ export const noteVisibilityEnum = pgEnum("note_visibility", [
   "public",
 ]);
 
+// Folders for notes, nested to any depth. Deleting a folder deletes its
+// subfolders and their notes through the cascades (the user chose this; there
+// is no trash yet).
+export const noteFolders = pgTable(
+  "note_folders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id").references((): t.AnyPgColumn => noteFolders.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("note_folders_user_id_idx").on(table.userId)],
+);
+
 export const notes = pgTable(
   "notes",
   {
@@ -630,6 +649,8 @@ export const notes = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    // null: the top level.
+    folderId: uuid("folder_id").references(() => noteFolders.id, { onDelete: "cascade" }),
     title: text("title").notNull().default(""),
     doc: jsonb("doc").default([]).notNull(),
     visibility: noteVisibilityEnum("visibility").notNull().default("private"),
