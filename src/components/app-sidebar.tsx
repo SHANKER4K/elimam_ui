@@ -31,6 +31,7 @@ import {
   FileText,
   Library,
   Search,
+  TextSearch,
   Heart,
   Info,
   Moon,
@@ -50,6 +51,7 @@ const navItems = [
   { href: "/quran", label: "القرآن", icon: BookOpen },
   { href: "/hadith", label: "الحديث", icon: BookMarked },
   { href: "/themes", label: "المواضيع", icon: Library },
+  { href: "/search", label: "البحث المتقدم", icon: TextSearch },
 ];
 
 const secondaryItems = [

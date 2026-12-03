@@ -1,5 +1,5 @@
-// Pure notebook helpers (#15): ref keys, ref extraction on save, and the
-// Markdown pre-pass for export. No React/DOM so they test under `bun test`.
+// Pure notebook helpers (#15): ref keys, the stored Markdown format, ref
+// extraction on save, and export. No React/DOM so they test under `bun test`.
 
 // Search collection → citation kind (the kinds CitationCard renders).
 export const COLLECTION_KIND = {
@@ -35,15 +35,40 @@ export const HADITH_SLUG_TO_KEY: Record<string, string> = {
   "sahih-muslim": "muslim",
 };
 
-// Minimal structural view of BlockNote's JSON; the stored doc is `any`.
-type InlineNode = { type: string; text?: string; props?: Record<string, string> };
-export type NoteBlock = {
-  id: string;
-  type: string;
-  props?: Record<string, string>;
-  content?: InlineNode[] | unknown;
-  children?: NoteBlock[];
-};
+// A note's `doc` column holds `{ md }`: Obsidian-style Markdown whose
+// citations are the chat's own tags, one per line:
+//   <quran id="2:255" surah="البقرة">…</quran>
+// Notes written before the Markdown editor hold BlockNote's block array; they
+// are converted on open, and the server keeps the array as `legacy` on the
+// first Markdown save.
+export type NoteDoc = { md: string; legacy?: unknown[] };
+
+export const CITE_TAG_RE = /<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([^\n]*?)<\/\1>/g;
+// [[target]] or [[target|label]]; target is a note id or a title.
+export const NOTE_LINK_RE = /\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]/g;
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/\n+/g, " ");
+export const unesc = (s: string) => s.replace(/&lt;/g, "<").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
+export function readAttrs(attrs: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of attrs.matchAll(/([a-z_]+)="([^"]*)"/g)) out[m[1]] = unesc(m[2]);
+  return out;
+}
+
+/** One citation as a Markdown line, in the chat's tag format. */
+export function citationTag(c: PickedCitation): string {
+  const attrs = { id: c.refId, ...(c.grade ? { grade: c.grade } : {}), ...c.meta };
+  const a = Object.entries(attrs).map(([k, v]) => ` ${k}="${esc(String(v))}"`).join("");
+  return `<${c.kind}${a}>${esc(c.quote)}</${c.kind}>`;
+}
+
+/** The Markdown of a stored doc, converting a legacy block array. */
+export function noteMarkdown(doc: unknown): string {
+  if (Array.isArray(doc)) return blocksToMarkdown(doc as NoteBlock[]);
+  const md = (doc as NoteDoc | null)?.md;
+  return typeof md === "string" ? md : "";
+}
 
 export type ExtractedCitation = {
   blockId: string;
@@ -52,36 +77,21 @@ export type ExtractedCitation = {
   gradeSnapshot: string | null;
 };
 
-function* walk(blocks: NoteBlock[]): Generator<NoteBlock> {
-  for (const b of blocks) {
-    yield b;
-    if (b.children?.length) yield* walk(b.children);
-  }
-}
-
-/** Citations and distinct [[note]] link targets in a saved doc. */
-export function extractRefs(doc: unknown): {
-  citations: ExtractedCitation[];
-  links: string[];
-} {
+/** Citations and distinct [[link]] targets (note ids or titles) in a note. */
+export function extractRefs(md: string): { citations: ExtractedCitation[]; links: string[] } {
   const citations: ExtractedCitation[] = [];
-  const links = new Set<string>();
-  if (!Array.isArray(doc)) return { citations, links: [] };
-  for (const b of walk(doc as NoteBlock[])) {
-    if (b.type === "citation" && b.props?.kind && b.props.refId) {
-      citations.push({
-        blockId: b.id,
-        ref: noteRef(b.props.kind, b.props.refId),
-        quoteSnapshot: b.props.quote || null,
-        gradeSnapshot: b.props.grade || null,
-      });
-    }
-    if (Array.isArray(b.content)) {
-      for (const n of b.content as InlineNode[]) {
-        if (n.type === "noteLink" && n.props?.noteId) links.add(n.props.noteId);
-      }
-    }
+  for (const m of (md ?? "").matchAll(CITE_TAG_RE)) {
+    const a = readAttrs(m[2]);
+    if (!a.id) continue;
+    const kind = m[1] === "books" ? "book" : m[1] === "athar" ? "sunnah" : m[1];
+    citations.push({
+      blockId: `c${citations.length}`,
+      ref: noteRef(kind, a.id),
+      quoteSnapshot: unesc(m[3]) || null,
+      gradeSnapshot: a.grade || null,
+    });
   }
+  const links = new Set([...(md ?? "").matchAll(NOTE_LINK_RE)].map((m) => m[1].trim()));
   return { citations, links: [...links] };
 }
 
@@ -94,48 +104,92 @@ export function citationLabel(kind: string, refId: string, meta: Record<string, 
   return [meta.book_name, meta.category_name].filter(Boolean).join("، ") || refId;
 }
 
-/**
- * Markdown export pre-pass: citation blocks become quote blocks carrying a
- * footnote marker, [[links]] become Obsidian-style `[[title]]` text. The
- * result goes through BlockNote's own blocksToMarkdownLossy; `finishMarkdown`
- * then undoes its bracket escaping and appends the footnotes.
- */
-export function prepareForMarkdown(doc: NoteBlock[]): {
-  blocks: NoteBlock[];
-  footnotes: string[];
-} {
-  const footnotes: string[] = [];
-  const map = (blocks: NoteBlock[]): NoteBlock[] =>
-    blocks.map((b) => {
-      const children = b.children?.length ? map(b.children) : b.children;
-      if (b.type === "citation") {
-        const p = b.props ?? {};
-        let meta: Record<string, string> = {};
-        try { meta = JSON.parse(p.meta || "{}"); } catch {}
-        footnotes.push(citationLabel(p.kind, p.refId, meta));
-        return {
-          id: b.id,
-          type: "quote",
-          content: [{ type: "text", text: `${p.quote} [^${footnotes.length}]` }],
-          children,
-        };
-      }
-      const content = Array.isArray(b.content)
-        ? (b.content as InlineNode[]).map((n) =>
-            n.type === "noteLink" ? { type: "text", text: `[[${n.props?.title ?? ""}]]` } : n,
-          )
-        : b.content;
-      return { ...b, content, children };
-    });
-  return { blocks: map(doc), footnotes };
+/** Portable Markdown: citation tags become quotes with footnotes, [[id|title]] becomes [[title]]. */
+export function exportMarkdown(title: string, md: string): string {
+  const notes: string[] = [];
+  const body = md
+    .replace(CITE_TAG_RE, (_m, kind: string, attrs: string, quote: string) => {
+      const { id = "", ...meta } = readAttrs(attrs);
+      notes.push(citationLabel(kind, id, meta));
+      return `> ${unesc(quote)} [^${notes.length}]`;
+    })
+    .replace(NOTE_LINK_RE, (_m, target: string, label?: string) => `[[${label ?? target}]]`);
+  const foot = notes.length ? `\n\n${notes.map((f, i) => `[^${i + 1}]: ${f}`).join("\n")}` : "";
+  return `# ${title}\n\n${body.trimEnd()}${foot}\n`;
 }
 
-// ponytail: unescapes every bracket/caret, so a literal "\[" the user typed
-// also comes out bare. Upgrade path: emit links/markers as placeholders.
-export function finishMarkdown(md: string, footnotes: string[]): string {
-  const body = md.replace(/\\\[/g, "[").replace(/\\\]/g, "]").replace(/\\\^/g, "^");
-  if (!footnotes.length) return body;
-  return `${body.trimEnd()}\n\n${footnotes.map((f, i) => `[^${i + 1}]: ${f}`).join("\n")}\n`;
+// --- Legacy BlockNote JSON → Markdown -------------------------------------
+
+// Minimal structural view of BlockNote's JSON.
+type InlineNode = { type: string; text?: string; href?: string; styles?: Record<string, unknown>; content?: InlineNode[]; props?: Record<string, string> };
+export type NoteBlock = {
+  id: string;
+  type: string;
+  props?: Record<string, string | boolean | number>;
+  content?: InlineNode[] | unknown;
+  children?: NoteBlock[];
+};
+
+function inline(nodes: unknown): string {
+  if (!Array.isArray(nodes)) return "";
+  return (nodes as InlineNode[]).map((n) => {
+    if (n.type === "noteLink") return `[[${n.props?.noteId}|${n.props?.title || "بلا عنوان"}]]`;
+    if (n.type === "link") return `[${inline(n.content)}](${n.href ?? ""})`;
+    let t = n.text ?? "";
+    const s = n.styles ?? {};
+    if (!t.trim()) return t;
+    if (s.code) t = `\`${t}\``;
+    if (s.bold) t = `**${t}**`;
+    if (s.italic) t = `*${t}*`;
+    if (s.strike) t = `~~${t}~~`;
+    return t; // shortcut: underline and colours are dropped; the server keeps the original blocks as `legacy`
+  }).join("");
+}
+
+function tableRows(content: unknown): string {
+  const rows = (content as { rows?: { cells?: unknown[] }[] })?.rows ?? [];
+  const cell = (c: unknown) => inline(Array.isArray(c) ? c : (c as { content?: unknown })?.content).replace(/\|/g, "\\|");
+  const lines = rows.map((r) => `| ${(r.cells ?? []).map(cell).join(" | ")} |`);
+  if (lines.length) lines.splice(1, 0, `|${" --- |".repeat(rows[0].cells?.length ?? 1)}`);
+  return lines.join("\n");
+}
+
+function block(b: NoteBlock): string {
+  const p = b.props ?? {};
+  const text = inline(b.content);
+  switch (b.type) {
+    case "heading": return `${"#".repeat(Math.min(Number(p.level) || 1, 6))} ${text}`;
+    case "bulletListItem": case "toggleListItem": return `- ${text}`;
+    case "numberedListItem": return `1. ${text}`;
+    case "checkListItem": return `- [${p.checked ? "x" : " "}] ${text}`;
+    case "quote": return `> ${text}`;
+    case "codeBlock": return `\`\`\`${p.language ?? ""}\n${text}\n\`\`\``;
+    case "divider": return "---";
+    case "table": return tableRows(b.content);
+    case "image": return `![${p.caption || p.name || ""}](${p.url ?? ""})`;
+    case "audio": case "video": case "file": return `[${p.name || p.url || b.type}](${p.url ?? ""})`;
+    case "citation": {
+      let meta: Record<string, string> = {};
+      try { meta = JSON.parse(String(p.meta || "{}")); } catch {}
+      return p.refId
+        ? citationTag({ kind: String(p.kind), refId: String(p.refId), quote: String(p.quote ?? ""), grade: String(p.grade ?? ""), meta })
+        : "";
+    }
+    default: return text;
+  }
+}
+
+const LIST = new Set(["bulletListItem", "numberedListItem", "checkListItem", "toggleListItem"]);
+
+export function blocksToMarkdown(blocks: NoteBlock[], indent = ""): string {
+  let out = "";
+  blocks.forEach((b, i) => {
+    const prev = blocks[i - 1];
+    if (i > 0) out += LIST.has(b.type) && prev && LIST.has(prev.type) ? "\n" : "\n\n";
+    out += block(b).split("\n").map((l) => indent + l).join("\n");
+    if (b.children?.length) out += `\n${LIST.has(b.type) ? "" : "\n"}${blocksToMarkdown(b.children, indent + "  ")}`;
+  });
+  return out;
 }
 
 export type PickedCitation = {

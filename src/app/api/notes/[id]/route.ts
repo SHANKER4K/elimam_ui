@@ -1,7 +1,7 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { noteCitations, noteLinks, notes } from "@/db/schema";
-import { extractRefs } from "@/lib/notes";
+import { extractRefs, type NoteDoc } from "@/lib/notes";
 import { UUID_RE, currentUserId, notFound, unauthorized } from "@/lib/notes-server";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -30,8 +30,8 @@ export async function GET(_req: Request, { params }: Ctx) {
   return Response.json({ ...note, backlinks });
 }
 
-// PATCH { title?, doc? } — autosave. Re-derives the citation/link index from
-// the doc in the same transaction so backlinks never drift from content.
+// PATCH { title?, md? } — autosave. Re-derives the citation/link index from
+// the Markdown in the same transaction so backlinks never drift from content.
 export async function PATCH(req: Request, { params }: Ctx) {
   const userId = await currentUserId();
   if (!userId) return unauthorized();
@@ -42,37 +42,54 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (raw.length > MAX_DOC_BYTES) {
     return Response.json({ message: "Note too large" }, { status: 413 });
   }
-  let body: { title?: unknown; doc?: unknown };
+  let body: { title?: unknown; md?: unknown; doc?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
     return Response.json({ message: "Invalid JSON" }, { status: 400 });
   }
-  if (body.doc !== undefined && !Array.isArray(body.doc)) {
-    return Response.json({ message: "doc must be an array" }, { status: 400 });
+  // An editor tab opened before the Markdown switch still sends `doc`; fail so it shows "save failed" instead of dropping the edit.
+  if (body.doc !== undefined) return Response.json({ message: "Reload the page" }, { status: 409 });
+  if (body.md !== undefined && typeof body.md !== "string") {
+    return Response.json({ message: "md must be a string" }, { status: 400 });
   }
+  const md = body.md as string | undefined;
   const patch: Partial<typeof notes.$inferInsert> = { updatedAt: new Date() };
   if (typeof body.title === "string") patch.title = body.title.slice(0, 500);
-  if (body.doc !== undefined) patch.doc = body.doc;
+  if (md !== undefined) {
+    // Keep a pre-Markdown note's original blocks, so the conversion can be redone.
+    const old = note.doc as unknown[] | NoteDoc;
+    const legacy = Array.isArray(old) ? (old.length ? old : undefined) : old?.legacy;
+    patch.doc = { md, ...(legacy ? { legacy } : {}) } satisfies NoteDoc;
+  }
 
   await db.transaction(async (tx) => {
     await tx.update(notes).set(patch).where(eq(notes.id, note.id));
-    if (body.doc === undefined) return;
-    const { citations, links } = extractRefs(body.doc);
+    if (md === undefined) return;
+    const { citations, links } = extractRefs(md);
     await tx.delete(noteCitations).where(eq(noteCitations.noteId, note.id));
     await tx.delete(noteLinks).where(eq(noteLinks.fromNoteId, note.id));
     if (citations.length) {
       await tx.insert(noteCitations).values(citations.map((c) => ({ ...c, noteId: note.id })));
     }
-    // Only link to the caller's own notes; a forged id must not create an edge
-    // into someone else's note.
-    const targets = links.filter((l) => UUID_RE.test(l) && l !== note.id);
-    if (targets.length) {
+    // [[target]] is a note id or an exact title. Only the caller's own notes
+    // match; a forged id must not create an edge into someone else's note.
+    const ids = links.filter((l) => UUID_RE.test(l));
+    const titles = links.filter((l) => !UUID_RE.test(l)).slice(0, 200);
+    if (ids.length || titles.length) {
       const mine = await tx
         .select({ id: notes.id })
         .from(notes)
-        .where(and(eq(notes.userId, userId), inArray(notes.id, targets)));
-      const rows = mine.map((r) => ({ fromNoteId: note.id, toNoteId: r.id }));
+        .where(and(
+          eq(notes.userId, userId),
+          or(
+            ids.length ? inArray(notes.id, ids) : undefined,
+            titles.length ? inArray(notes.title, titles) : undefined,
+          ),
+        ));
+      const rows = mine
+        .filter((r) => r.id !== note.id)
+        .map((r) => ({ fromNoteId: note.id, toNoteId: r.id }));
       if (rows.length) await tx.insert(noteLinks).values(rows).onConflictDoNothing();
     }
   });

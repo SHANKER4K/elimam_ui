@@ -27,7 +27,7 @@ const AdvancedSearchFilters = dynamic(
 type Method = "dense" | "sparse" | "hybrid";
 
 export function VectorSearchTool({ initialQuery = "" }: { initialQuery?: string }) {
-  const [method, setMethod] = useState<Method>("hybrid");
+  const [method, setMethod] = useState<Method>("sparse");
   const [collection, setCollection] = useState<Collection>("quran");
   const [query, setQuery] = useState(initialQuery);
   const [topK, setTopK] = useState(10);
