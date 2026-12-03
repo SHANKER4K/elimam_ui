@@ -142,10 +142,10 @@ The design's editor is paragraphs plus citation cards, with plain-text paste. Th
 
 One card serves chat, reader and notes.
 
-- [ ] Layout: status band with the LTR ref id, grade pill (or "قرآن"), source line, text in ﴿ ﴾ or « », caution, "افتح في المكتبة", and in notes "إزالة من الملاحظة". Keep the copy action and the "تطابق تقريبي" marker.
-- [ ] Caution line for `daif`, `very_daif`, `mawdu`, `unknown`. Rename the `unknown` label to "غير مذكورة". About a third of the index is `unknown`, so this caution will be common; keep it quiet.
-- [ ] Before showing "مُحقَّق من القاعدة", confirm in `../islam` that every path that stores an assistant message runs `retrieval/citations.py`, including older history. Where that cannot be shown, use "نصٌّ من القاعدة".
-- [ ] Remove `ExportModal` from here and the other four callers (see Task 8).
+- [x] Layout: status band with the LTR ref id, grade pill (or "قرآن"), source line, text in ﴿ ﴾ or « », caution, "افتح في المكتبة", and in notes "إزالة من الملاحظة". Keep the copy action and the "تطابق تقريبي" marker.
+- [x] Caution line for `daif`, `very_daif`, `mawdu`, `unknown`. Rename the `unknown` label to "غير مذكورة". About a third of the index is `unknown`, so this caution will be common; keep it quiet.
+- [x] Before showing "مُحقَّق من القاعدة", confirm in `../islam` that every path that stores an assistant message runs `retrieval/citations.py`, including older history. Where that cannot be shown, use "نصٌّ من القاعدة".
+- [x] Remove `ExportModal` from here and the other four callers (see Task 8).
 
 **Check:** a test for the caution rule across all six grades and Quran; the same card renders in a chat answer and a note.
 

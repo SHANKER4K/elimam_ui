@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { normalizeGrade } from "./grade";
+import { GRADE_CANONICAL, GRADE_CAUTION, citationGrade, normalizeGrade } from "./grade";
 
 test("normalizeGrade maps corpus labels to canonical grades", () => {
   const cases: [string | null | undefined, string][] = [
@@ -25,4 +25,12 @@ test("normalizeGrade maps corpus labels to canonical grades", () => {
     ["موضوع", "mawdu"],
   ];
   for (const [raw, want] of cases) expect([raw, normalizeGrade(raw)]).toEqual([raw, want]);
+});
+
+test("caution rule: every grade except sahih and hasan; never the Quran", () => {
+  const warned = GRADE_CANONICAL.filter((g) => GRADE_CAUTION[citationGrade("hadith", g)!]);
+  expect(warned).toEqual(["daif", "very_daif", "mawdu", "unknown"]);
+  expect(citationGrade("hadith", undefined)).toBe("unknown");
+  expect(citationGrade("quran", "mawdu")).toBeNull();
+  for (const kind of ["tafsir", "book", "sunnah"]) expect(citationGrade(kind, "")).toBeNull();
 });

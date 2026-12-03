@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, ChevronUp, Share } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { CopyButton } from "./copy-button";
-import { ExportModal } from "./export-modal";
 import { FavoriteButton } from "./favorite-button";
 import { useFavorites, type FavoriteItem } from "@/lib/use-favorites";
 import { formatHadithCitation } from "@/lib/citation";
@@ -97,15 +96,6 @@ export function HadithCard({
           }
         />
         <CopyButton text={text} citationText={citationText} />
-        <ExportModal
-          text={matn || text}
-          source={`${bookNameAr} - حديث رقم ${number}`}
-          type="hadith"
-        >
-          <Button variant="ghost" size="icon" className="size-8 rounded-full hover:bg-muted">
-            <Share className="size-4 stroke-[1.5]" />
-          </Button>
-        </ExportModal>
         {sharh && (
           <Button
             variant="ghost"

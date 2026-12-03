@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Copy, Check, Image } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
-import { ExportModal } from "@/components/export-modal";
 import { formatVerseCitation } from "@/lib/citation";
 import { copyToClipboard } from "@/lib/clipboard";
 
@@ -69,16 +68,6 @@ export function VerseDetailActions({
         {copiedAll ? <Check className="size-4" /> : <Copy className="size-4" />}
         الكل
       </Button>
-      <ExportModal
-        text={citationAr}
-        source={`${surahName} - الآية ${verseNumber}`}
-        type="ayah"
-      >
-        <Button variant="ghost" size="sm">
-          {/* eslint-disable-next-line jsx-a11y/alt-text */}
-          <Image className="size-4" />
-        </Button>
-      </ExportModal>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { noteRef } from "./notes";
+
 /**
  * Strips Arabic diacritics (tashkeel) from text.
  */
@@ -118,4 +120,47 @@ export function citationsToPlainText(content: string): string {
       return `«${text}»${ref ? ` [${ref}]` : ""}`;
     },
   );
+}
+
+export type CitationAttrs = {
+  surah?: string;
+  surah_number?: string | number;
+  ayah_number?: string | number;
+  tafsir_book?: string;
+  book?: string;
+  book_name?: string;
+  category_name?: string;
+};
+
+// The model's tag names that differ from the kinds notes store.
+const KIND_ALIAS: Record<string, string> = { books: "book", athar: "sunnah" };
+
+/** What a citation card shows besides the quote and grade. */
+export function describeCitation(kind: string, id: string | undefined, a: CitationAttrs) {
+  const ref = id ? noteRef(KIND_ALIAS[kind] ?? kind, id) : "";
+  let parts: (string | false | undefined)[] = [a.book_name, a.category_name];
+  let href: string | null = null;
+  let copySuffix: string | null = null;
+
+  if (kind === "quran" || kind === "tafsir") {
+    const parsed = parseVerseRef(kind, id);
+    const surah = Number(a.surah_number ?? parsed.surah ?? NaN);
+    const ayah = Number(a.ayah_number ?? parsed.ayah ?? NaN);
+    const located = Number.isFinite(surah) && Number.isFinite(ayah);
+    if (located) href = `/quran/${surah}/${ayah}`;
+    const verse = located ? `${a.surah ?? `سورة ${surah}`}: ${ayah}` : a.surah;
+    const mufassir = TAFSIR_BOOK_NAMES[a.tafsir_book ?? id?.split(":")[0] ?? ""];
+    parts = [kind === "tafsir" && mufassir && `تفسير ${mufassir}`, verse];
+    if (kind === "quran" && a.surah && located) copySuffix = ` ﴿${a.surah}: ${ayah}﴾`;
+  } else if (kind === "hadith") {
+    const key = a.book ?? id?.split(":")[0] ?? "";
+    const book = HADITH_BOOK_NAMES[key] ?? key;
+    const number = id?.split(":")[1]?.replace(/\.0$/, "");
+    parts = [book, number && `حديث ${number}`];
+    // ponytail: tag ids carry the corpus id, not the local row id, and only 2 of 9
+    // books are seeded; sunnah.com until the /ref reader exists (plan Task 6).
+    if (a.book && number) href = `https://sunnah.com/${a.book}:${number}`;
+    if (book && number) copySuffix = `\n${book}، حديث رقم ${number}`;
+  }
+  return { ref, source: parts.filter(Boolean).join(" · "), href, copySuffix };
 }

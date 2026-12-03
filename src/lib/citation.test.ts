@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { citationsToPlainText, HADITH_BOOK_NAMES } from "./citation";
+import { citationsToPlainText, describeCitation, HADITH_BOOK_NAMES } from "./citation";
 
 test("citationsToPlainText strips citation tags into clean Arabic quotes", () => {
   const input =
@@ -22,4 +22,18 @@ test("citationsToPlainText parses 3-part tafsir ids (book:surah:ayah) into digit
 
 test("hadith book name map covers Sahih Muslim", () => {
   expect(HADITH_BOOK_NAMES.muslim).toBe("صحيح مسلم");
+});
+
+test("a chat tag and a note block describe the same source", () => {
+  const chat = describeCitation("hadith", "bukhari:1.0", { book: "bukhari" });
+  expect(describeCitation("hadith", "bukhari:1", { book: "bukhari" })).toEqual(chat);
+  expect(chat).toEqual({
+    ref: "hadith:bukhari:1",
+    source: "صحيح البخاري · حديث 1",
+    href: "https://sunnah.com/bukhari:1",
+    copySuffix: "\nصحيح البخاري، حديث رقم 1",
+  });
+  expect(describeCitation("athar", "7:3", {}).ref).toBe(describeCitation("sunnah", "7:3", {}).ref);
+  const tafsir = describeCitation("tafsir", "saadi:2:255", { surah: "البقرة" });
+  expect([tafsir.source, tafsir.href]).toEqual(["تفسير السعدي · البقرة: 255", "/quran/2/255"]);
 });

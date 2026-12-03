@@ -1,25 +1,14 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { CopyButton } from "./copy-button";
-import { ExportModal } from "./export-modal";
-import { GradeBadge } from "./grade-badge";
-import {
-  formatVerseCitation,
-  parseVerseRef,
-  HADITH_BOOK_NAMES,
-  TAFSIR_BOOK_NAMES,
-} from "@/lib/citation";
-import { Maximize2 } from "lucide-react";
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { ExternalLink, Library, Trash2, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CopyButton } from "./copy-button";
+import { GradeBadge } from "./grade-badge";
+import { describeCitation, type CitationAttrs } from "@/lib/citation";
+import { GRADE_CAUTION, citationGrade } from "@/lib/grade";
+import { cn } from "@/lib/utils";
 
 export type CitationKind =
   | "quran"
@@ -30,28 +19,15 @@ export type CitationKind =
   | "athar"
   | "sunnah";
 
-export type CitationProps = {
+export type CitationProps = CitationAttrs & {
   kind: CitationKind;
   id?: string;
   match?: string;
-  surah?: string;
-  surah_number?: string | number;
-  ayah_number?: string | number;
-  tafsir_book?: string;
-  book?: string;
   grade?: string;
-  book_name?: string;
-  category_name?: string;
+  /** Set inside a note: shows "remove from note". */
+  onRemove?: () => void;
   children?: ReactNode;
 };
-
-function Chip({ children }: { children: ReactNode }) {
-  return (
-    <span className="text-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-medium">
-      {children}
-    </span>
-  );
-}
 
 function flatten(children: ReactNode): string {
   if (children === null || children === undefined || typeof children === "boolean")
@@ -63,176 +39,107 @@ function flatten(children: ReactNode): string {
 }
 
 /**
- * Renders a canonical citation tag (<quran>, <tafsir>, <hadith>, <book>,
- * <books>, <athar>, <sunnah>) as a rich Arabic source card. The tags are
- * persisted in messages.content, so cards re-render after a reload from
- * fetchHistory() alone — no dependency on ephemeral SSE events.
+ * The one source card, used in chat answers (from the <quran>, <hadith>, …
+ * tags persisted in messages.content) and in notes. Spans only, because the
+ * markdown renderer may place it inside a paragraph.
  */
 export function CitationCard(props: CitationProps) {
-  const { kind, id, match } = props;
+  const { kind, id, match, onRemove } = props;
   const text = flatten(props.children).trim();
-  const [open, setOpen] = useState(false);
   if (!text) return null;
 
-  let chips: ReactNode = null;
-  let body: ReactNode = null;
-  let href: string | null = null;
-  let citationText: string | null = null;
-  let exportType: "ayah" | "hadith" | null = null;
-  let exportSource = "";
-
-  if (kind === "quran" || kind === "tafsir") {
-    const parsed = parseVerseRef(kind, id);
-    const surahNumber = Number(
-      props.surah_number ?? parsed.surah ?? NaN,
-    );
-    const ayah = Number(props.ayah_number ?? parsed.ayah ?? NaN);
-    if (Number.isFinite(surahNumber) && Number.isFinite(ayah)) {
-      href = `/quran/${surahNumber}/${ayah}`;
-    }
-    const mufassir =
-      TAFSIR_BOOK_NAMES[props.tafsir_book ?? id?.split(":")[0] ?? ""] ?? null;
-    const verseRef = props.surah
-      ? `﴿${props.surah}${props.ayah_number ? `: ${props.ayah_number}` : ""}﴾`
-      : null;
-    chips = (
-      <>
-        {mufassir && <Chip>{kind === "tafsir" ? `تفسير ${mufassir}` : mufassir}</Chip>}
-        {verseRef && <Chip>{verseRef}</Chip>}
-      </>
-    );
-    body = (
-      <p
-        dir="rtl"
-        className={
-          kind === "quran"
-            ? "font-quran text-2xl leading-[2] text-foreground"
-            : "font-quote text-lg leading-9 text-foreground"
-        }
-      >
-        {text}
-      </p>
-    );
-    if (kind === "quran" && props.surah && Number.isFinite(ayah)) {
-      citationText = formatVerseCitation(text, props.surah, ayah);
-      exportType = "ayah";
-      exportSource = `${props.surah} - الآية ${ayah}`;
-    }
-  } else if (kind === "hadith") {
-    const bookName =
-      HADITH_BOOK_NAMES[props.book ?? id?.split(":")[0] ?? ""] ??
-      props.book ??
-      id?.split(":")[0] ??
-      "";
-    const number = id?.split(":")[1]?.replace(/\.0$/, "") ?? "";
-    // ponytail: citation tag ids carry the backend corpus id (bukhari:1.0),
-    // not the site's DB row id, and only 2 of 9 books are seeded locally —
-    // so a deep in-app link can't be built from the tag; sunnah.com is the
-    // issue's sanctioned fallback. Upgrade path: a number→id lookup endpoint.
-    href =
-      props.book && number
-        ? `https://sunnah.com/${props.book}:${number}`
-        : null;
-    chips = (
-      <>
-        {bookName && <Chip>{bookName}</Chip>}
-        {number && <Chip>حديث {number}</Chip>}
-        {props.grade && <GradeBadge grade={props.grade} raw={props.grade} />}
-      </>
-    );
-    body = (
-      <p
-        dir="rtl"
-        className="font-arabic text-lg leading-9 text-foreground"
-      >
-        {text}
-      </p>
-    );
-    if (bookName && number) {
-      citationText = `${text}\n${bookName}، حديث رقم ${Number(number)}`;
-      exportType = "hadith";
-      exportSource = `${bookName} - حديث ${number}`;
-    }
-  } else {
-    // book / books / athar / sunnah excerpts
-    chips = (
-      <>
-        {props.book_name && <Chip>{props.book_name}</Chip>}
-        {props.category_name && <Chip>{props.category_name}</Chip>}
-      </>
-    );
-    body = (
-      <p
-        dir="rtl"
-        className="font-quote text-lg leading-9 text-foreground"
-      >
-        {text}
-      </p>
-    );
-  }
+  const { ref, source, href, copySuffix } = describeCitation(kind, id, props);
+  const grade = citationGrade(kind, props.grade);
+  const caution = grade && GRADE_CAUTION[grade];
+  // about a third of the index is ungraded, so that warning stays quiet
+  const loud = Boolean(caution) && grade !== "unknown";
+  const quran = kind === "quran";
 
   return (
-    <span className="group block my-2 rounded-xl border border-border/60 bg-card p-4">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        {chips}
-        {match === "fuzzy" && <Chip>تطابق تقريبي</Chip>}
-      </div>
-      {href ? (
-        href.startsWith("http") ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" className="block">
-            {body}
-          </a>
-        ) : (
-          <Link href={href} className="block">
-            {body}
-          </Link>
-        )
-      ) : (
-        body
-      )}
-      <div className="mt-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150">
-        <CopyButton text={text} citationText={citationText ?? undefined} />
-        {exportType && (
-          <ExportModal text={text} source={exportSource} type={exportType}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 rounded-full hover:bg-muted"
-            >
-              <Maximize2 className="size-4 stroke-[1.5]" />
-            </Button>
-          </ExportModal>
+    <span
+      data-slot="citation-card"
+      className="my-3 block overflow-hidden rounded-xl border border-border bg-card text-start"
+    >
+      <span
+        className={cn(
+          "flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-2 text-2xs text-muted-foreground",
+          loud && "border-(--caution-border) bg-(--caution-bg) text-(--caution-fg)",
         )}
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground hover:text-foreground gap-1 text-xs"
-            >
-              <Maximize2 className="size-3.5" />
-              عرض المقتطف كاملاً
-            </Button>
-          </DialogTrigger>
-          <DialogContent dir="rtl" className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle className="flex flex-wrap items-center gap-2 text-sm">
-                {chips}
-              </DialogTitle>
-            </DialogHeader>
-            <div
-              dir="rtl"
-              className={
-                kind === "quran"
-                  ? "max-h-[60vh] overflow-y-auto whitespace-pre-wrap font-quran text-2xl leading-[2]"
-                  : "max-h-[60vh] overflow-y-auto whitespace-pre-wrap font-quote text-xl leading-10"
-              }
-            >
-              {text}
-            </div>
-          </DialogContent>
-        </Dialog>
-      </div>
+      >
+        <span className="inline-flex items-center gap-1 font-bold">
+          {loud ? <TriangleAlert className="size-3.5" /> : <Library className="size-3.5" />}
+          نصٌّ من القاعدة
+        </span>
+        {ref && (
+          <span dir="ltr" className="min-w-0 font-mono break-all">
+            {ref}
+          </span>
+        )}
+        {match === "fuzzy" && <span>تطابق تقريبي</span>}
+        <span className="ms-auto">
+          {grade ? (
+            <GradeBadge grade={grade} raw={props.grade} />
+          ) : (
+            quran && (
+              <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs font-medium text-primary">
+                قرآن
+              </span>
+            )
+          )}
+        </span>
+      </span>
+
+      {source && (
+        <span className="block px-4 pt-3 text-xs font-bold text-muted-foreground">
+          {source}
+        </span>
+      )}
+      <span
+        dir="rtl"
+        className={cn(
+          "block px-4 pt-2 whitespace-pre-wrap text-foreground",
+          quran ? "font-quran text-2xl leading-scripture" : "font-quote text-xl leading-10",
+        )}
+      >
+        {quran ? `﴿ ${text} ﴾` : `«${text}»`}
+      </span>
+
+      {caution && (
+        <span
+          className={cn(
+            "mx-4 mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground",
+            loud && "rounded-md border border-(--caution-border) bg-(--caution-bg) px-3 py-2 text-(--caution-fg)",
+          )}
+        >
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+          {caution}
+        </span>
+      )}
+
+      <span className="flex flex-wrap items-center gap-2 p-3">
+        <CopyButton
+          text={text}
+          citationText={copySuffix ? text + copySuffix : undefined}
+        />
+        {href && (
+          <Button asChild variant="secondary" size="sm">
+            {href.startsWith("http") ? (
+              <a href={href} target="_blank" rel="noopener noreferrer">
+                افتح في sunnah.com
+                <ExternalLink data-icon="inline-end" />
+              </a>
+            ) : (
+              <Link href={href}>افتح في المكتبة</Link>
+            )}
+          </Button>
+        )}
+        {onRemove && (
+          <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
+            <Trash2 data-icon="inline-start" />
+            إزالة من الملاحظة
+          </Button>
+        )}
+      </span>
     </span>
   );
 }
