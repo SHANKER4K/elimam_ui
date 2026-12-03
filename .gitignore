@@ -50,3 +50,6 @@ next-env.d.ts
 drizzle/.pi-subagents/
 design-concepts/
 .worktrees/
+
+# agent transcripts
+.pi-subagents/
