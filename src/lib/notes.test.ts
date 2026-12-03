@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { extractRefs, finishMarkdown, hitToCitation, noteRef, prepareForMarkdown, type NoteBlock } from "./notes";
+import { blocksToMarkdown, citationTag, exportMarkdown, extractRefs, hitToCitation, noteMarkdown, noteRef, type NoteBlock } from "./notes";
 
 const cite = (id: string, kind: string, refId: string, extra: Record<string, string> = {}): NoteBlock => ({
   id,
@@ -25,28 +25,44 @@ test("noteRef drops the backend's .0 hadith suffix", () => {
   expect(noteRef("quran", "2:255")).toBe("quran:2:255");
 });
 
-test("extractRefs finds nested citations and distinct links", () => {
-  expect(extractRefs(doc)).toEqual({
-    citations: [
-      { blockId: "c1", ref: "quran:2:255", quoteSnapshot: "نص", gradeSnapshot: null },
-      { blockId: "c2", ref: "hadith:bukhari:1", quoteSnapshot: "نص", gradeSnapshot: "صحيح" },
-    ],
-    links: ["n2"],
-  });
-  expect(extractRefs(null)).toEqual({ citations: [], links: [] });
+test("legacy blocks convert to Markdown with chat citation tags and [[id|title]] links", () => {
+  expect(noteMarkdown(doc)).toBe(
+    "انظر [[n2|الصبر]][[n2|الصبر]]\n\n" +
+    '<quran id="2:255" surah="البقرة" ayah_number="255">نص</quran>\n\n' +
+    "- \n" +
+    '  <hadith id="bukhari:1.0" grade="صحيح" book="صحيح البخاري">نص</hadith>\n\n',
+  );
+  expect(blocksToMarkdown([
+    { id: "h", type: "heading", props: { level: 2 }, content: [{ type: "text", text: "عنوان", styles: { bold: true } }] },
+    { id: "a", type: "checkListItem", props: { checked: true }, content: [{ type: "text", text: "تم" }] },
+    { id: "b", type: "numberedListItem", content: [{ type: "link", href: "https://x.example", content: [{ type: "text", text: "رابط" }] }] },
+  ])).toBe("## **عنوان**\n\n- [x] تم\n1. [رابط](https://x.example)");
+  expect(noteMarkdown({ md: "# x" })).toBe("# x");
+  expect(noteMarkdown(null)).toBe("");
 });
 
-test("markdown pre-pass: citations become footnoted quotes, links become [[title]]", () => {
-  const { blocks, footnotes } = prepareForMarkdown(doc);
-  expect(blocks[0].content).toEqual([
-    { type: "text", text: "انظر " },
-    { type: "text", text: "[[الصبر]]" },
-    { type: "text", text: "[[الصبر]]" },
-  ]);
-  expect(blocks[1]).toMatchObject({ type: "quote", content: [{ text: "نص [^1]" }] });
-  expect(blocks[2].children?.[0]).toMatchObject({ type: "quote", content: [{ text: "نص [^2]" }] });
-  expect(footnotes.slice(0, 2)).toEqual(["القرآن الكريم، البقرة 255", "صحيح البخاري، حديث رقم 1"]);
-  expect(finishMarkdown("> نص \\[^1]\n\n\\[\\[الصبر\\]\\]\n", ["مصدر"])).toBe("> نص [^1]\n\n[[الصبر]]\n\n[^1]: مصدر\n");
+test("extractRefs reads citation tags and distinct link targets from Markdown", () => {
+  const md = noteMarkdown(doc) + "\nو [[عنوان فقط]]";
+  expect(extractRefs(md)).toEqual({
+    citations: [
+      { blockId: "c0", ref: "quran:2:255", quoteSnapshot: "نص", gradeSnapshot: null },
+      { blockId: "c1", ref: "hadith:bukhari:1", quoteSnapshot: "نص", gradeSnapshot: "صحيح" },
+    ],
+    links: ["n2", "عنوان فقط"],
+  });
+  expect(extractRefs("")).toEqual({ citations: [], links: [] });
+});
+
+test("citation tags escape quotes and markup, and round-trip through extractRefs", () => {
+  const tag = citationTag({ kind: "book", refId: "0:1", quote: 'قال "لا" <b>\nسطر', grade: "", meta: { book_name: 'كتاب "س"' } });
+  expect(tag).not.toContain("\n");
+  expect(extractRefs(tag).citations[0]).toMatchObject({ ref: "book:0:1", quoteSnapshot: 'قال "لا" <b> سطر' });
+});
+
+test("export turns citations into footnoted quotes and links into [[title]]", () => {
+  expect(exportMarkdown("ع", '<quran id="2:255" surah="البقرة" ayah_number="255">نص</quran>\nانظر [[n2|الصبر]]')).toBe(
+    "# ع\n\n> نص [^1]\nانظر [[الصبر]]\n\n[^1]: القرآن الكريم، البقرة 255\n",
+  );
 });
 
 test("hitToCitation rebuilds canonical ref ids from structured fields", () => {

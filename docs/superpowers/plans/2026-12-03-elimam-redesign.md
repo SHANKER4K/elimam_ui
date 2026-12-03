@@ -18,6 +18,8 @@ Each has a recommended default. The tasks below assume the default.
 
 ### 1. Note editor: keep BlockNote, do not adopt Nimbalyst
 
+> **Decided 2026-12-03:** the user chose Obsidian-style Markdown live preview. Notes now use CodeMirror 6 (branch `redesign/notes-markdown`); BlockNote is removed. Stored block notes convert to Markdown on open, and the server keeps the original blocks as `doc.legacy`. The Task 7 items about BlockNote menus, toolbars and paste no longer apply.
+
 | | Nimbalyst editor | BlockNote (already in the app) |
 |---|---|---|
 | Open source | MIT | MPL-2.0 (the packages used here) |

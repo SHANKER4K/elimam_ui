@@ -282,16 +282,48 @@ h1 {
   }
 }
 
-/* Notebook editor (BlockNote). Unlayered on purpose: BlockNote's own CSS is
-   unlayered, so Tailwind utilities (in @layer) cannot override it.
-   Each paragraph picks its direction from its first strong character (CSS's
-   dir="auto"), so Arabic and English blocks mix; inline-start padding leaves
-   room for the side menu, which sits on the right in RTL. */
-.notebook-editor .bn-editor {
-  padding-inline-start: 3rem;
+/* Note editor (CodeMirror live preview, components/notebook/live-preview.ts).
+   Unlayered on purpose: CodeMirror injects unlayered styles. Each line picks
+   its direction from its first strong character (dir="auto"). */
+.note-editor .cm-editor { background: transparent; font-size: 1rem; }
+.note-editor .cm-editor.cm-focused { outline: none; }
+.note-editor .cm-scroller { font-family: var(--font-sans); line-height: 1.8; overflow: visible; }
+.note-editor .cm-content { padding: 0 0 2rem; caret-color: var(--foreground); }
+.note-editor .cm-line { padding: 0; text-align: start; }
+.note-editor .cm-placeholder { color: var(--muted-foreground); }
+.note-editor .cm-h1 { font-size: 1.75rem; font-weight: 700; line-height: 1.45; padding-top: 0.5em; }
+.note-editor .cm-h2 { font-size: 1.4rem; font-weight: 700; line-height: 1.45; padding-top: 0.45em; }
+.note-editor .cm-h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.45; padding-top: 0.4em; }
+.note-editor .cm-h4, .note-editor .cm-h5, .note-editor .cm-h6 { font-weight: 700; }
+.note-editor .cm-strong { font-weight: 700; }
+.note-editor .cm-em { font-style: italic; }
+.note-editor .cm-strike, .note-editor .cm-done { color: var(--muted-foreground); text-decoration: line-through; }
+.note-editor .cm-inline-code {
+  font-family: ui-monospace, monospace; font-size: 0.875em;
+  background: var(--surface-sunk); border-radius: 4px; padding: 0.1em 0.3em;
 }
-.notebook-editor .bn-inline-content {
-  flex: 1;
-  unicode-bidi: plaintext;
-  text-align: start;
+.note-editor .cm-codeblock {
+  font-family: ui-monospace, monospace; font-size: 0.875rem;
+  background: var(--surface-sunk); padding-inline: 12px;
 }
+.note-editor .cm-quote {
+  border-inline-start: 3px solid var(--border); padding-inline-start: 14px;
+  font-family: var(--font-quote); font-size: 1.125rem; color: var(--muted-foreground);
+}
+.note-editor .cm-hr { background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat; }
+.note-editor .cm-wikilink, .note-editor .cm-md-link, .note-editor .cm-wikilink-src {
+  color: var(--primary); cursor: pointer; text-underline-offset: 3px;
+}
+.note-editor .cm-wikilink:hover, .note-editor .cm-md-link:hover { text-decoration: underline; }
+.note-editor .cm-bullet { display: inline-block; min-width: 1ch; color: var(--muted-foreground); }
+.note-editor .cm-task { margin-inline-end: 0.4em; vertical-align: -0.1em; accent-color: var(--primary); }
+.note-editor .cm-cite { padding: 6px 0; line-height: normal; }
+.note-workspace .cm-tooltip.cm-tooltip-autocomplete {
+  background: var(--popover); color: var(--popover-foreground);
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  font-family: var(--font-sans); font-size: 14px;
+}
+.note-workspace .cm-tooltip-autocomplete > ul { font-family: inherit; max-height: 16rem; }
+.note-workspace .cm-tooltip-autocomplete > ul > li { padding: 4px 10px; }
+.note-workspace .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--accent); color: var(--foreground); }
+.note-workspace .cm-completionDetail { color: var(--muted-foreground); font-style: normal; margin-inline-start: 0.5em; }

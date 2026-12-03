@@ -612,9 +612,10 @@ export const providerModelsRelations = relations(providerModels, ({ one }) => ({
 // ====================
 // Notebook (#15)
 // ====================
-// A user's research notes. `doc` is the BlockNote editor JSON; citations and
-// [[links]] are extracted from it on every save so backlinks are an index
-// lookup instead of a JSON scan.
+// A user's research notes. `doc` is `{ md, legacy? }`: Markdown with the chat's
+// citation tags (see src/lib/notes.ts); older notes still hold a BlockNote block
+// array until their first save. Citations and [[links]] are extracted on every
+// save so backlinks are an index lookup instead of a text scan.
 
 export const noteVisibilityEnum = pgEnum("note_visibility", [
   "private",

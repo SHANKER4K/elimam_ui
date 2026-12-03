@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { noteLinks, notes } from "@/db/schema";
+import { noteMarkdown } from "@/lib/notes";
 import { UUID_RE, currentUserId } from "@/lib/notes-server";
-import { DeleteNoteButton, NoteEditor } from "@/components/notebook/notebook";
+import { NoteEditor } from "@/components/notebook/notebook";
 
 export const metadata: Metadata = { title: "ملاحظة", robots: { index: false } };
 
@@ -25,26 +25,14 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
     .innerJoin(notes, eq(notes.id, noteLinks.fromNoteId))
     .where(and(eq(noteLinks.toNoteId, id), eq(notes.userId, userId)));
 
+  // key: remount the editor when navigating between notes via [[links]]
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-6 px-4 py-10" dir="rtl">
-      <div className="flex items-center justify-between text-sm">
-        <Link href="/notes" className="text-muted-foreground hover:text-foreground">← دفتر الملاحظات</Link>
-        <DeleteNoteButton noteId={note.id} />
-      </div>
-      {/* key: remount the editor when navigating between notes via [[links]] */}
-      <NoteEditor key={note.id} noteId={note.id} initialTitle={note.title} initialDoc={note.doc as unknown[]} />
-      {backlinks.length > 0 && (
-        <section className="rounded-xl border border-border/60 bg-card p-4">
-          <h2 className="mb-2 text-sm font-medium text-muted-foreground">ملاحظات تشير إلى هذه الملاحظة</h2>
-          <ul className="space-y-1">
-            {backlinks.map((b) => (
-              <li key={b.id}>
-                <Link href={`/notes/${b.id}`} className="text-primary hover:underline">{b.title || "بلا عنوان"}</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </main>
+    <NoteEditor
+      key={note.id}
+      noteId={note.id}
+      initialTitle={note.title}
+      initialMd={noteMarkdown(note.doc)}
+      backlinks={backlinks}
+    />
   );
 }

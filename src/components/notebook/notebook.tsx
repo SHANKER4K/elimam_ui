@@ -7,19 +7,25 @@ import { useEffect, useState } from "react";
 import { NotebookPen, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCreateNote, useRefreshNotes } from "./use-notes";
 
-// BlockNote touches the DOM at construction: client-only.
+// CodeMirror touches the DOM at construction: client-only.
 export const NoteEditor = dynamic(() => import("./note-editor-impl"), {
   ssr: false,
-  loading: () => <Skeleton className="h-[50vh] w-full" />,
+  loading: () => (
+    <div className="mx-auto w-full max-w-(--measure) space-y-4 px-6 pt-22">
+      <Skeleton className="h-10 w-2/3" />
+      <Skeleton className="h-[40vh] w-full" />
+    </div>
+  ),
 });
 
 export function NewNoteButton() {
   const { create, busy } = useCreateNote();
   return (
-    <Button disabled={busy} onClick={create} className="gap-1">
-      <Plus className="size-4" /> ملاحظة جديدة
+    <Button disabled={busy} onClick={create}>
+      <Plus data-icon="inline-start" /> ملاحظة جديدة
     </Button>
   );
 }
@@ -28,20 +34,26 @@ export function DeleteNoteButton({ noteId }: { noteId: string }) {
   const router = useRouter();
   const refresh = useRefreshNotes();
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="gap-1 text-muted-foreground hover:text-destructive"
-      onClick={async () => {
-        if (!confirm("حذف هذه الملاحظة نهائيًا؟")) return;
-        const r = await fetch(`/api/notes/${noteId}`, { method: "DELETE" });
-        if (!r.ok) return;
-        refresh();
-        router.push("/notes");
-      }}
-    >
-      <Trash2 className="size-4" /> حذف
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="حذف الملاحظة"
+          className="text-muted-foreground hover:text-destructive"
+          onClick={async () => {
+            if (!confirm("حذف هذه الملاحظة نهائيًا؟")) return;
+            const r = await fetch(`/api/notes/${noteId}`, { method: "DELETE" });
+            if (!r.ok) return;
+            refresh();
+            router.push("/notes");
+          }}
+        >
+          <Trash2 />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>حذف الملاحظة</TooltipContent>
+    </Tooltip>
   );
 }
 

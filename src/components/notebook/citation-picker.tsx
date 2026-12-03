@@ -37,7 +37,7 @@ export function CitationPicker({
         const r = await fetch("/api/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ method: "hybrid", collection, query_text: query, top_k: 8 }),
+          body: JSON.stringify({ method: "sparse", collection, query_text: query, top_k: 8 }),
           signal: ctl.signal,
         });
         const data = await r.json();
@@ -48,7 +48,7 @@ export function CitationPicker({
       } catch {
         if (!ctl.signal.aborted) setState("error");
       }
-    }, 350);
+    }, 500); // debounce: one search after the user pauses typing
     return () => {
       clearTimeout(t);
       ctl.abort();
