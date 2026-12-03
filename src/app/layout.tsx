@@ -3,12 +3,9 @@ import { Amiri_Quran, Noto_Kufi_Arabic, Noto_Sans_Arabic } from "next/font/googl
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import {
-  SidebarProvider,
-  SidebarInset,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/app-sidebar";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { AppSidebar, MobileTopbar } from "@/components/app-sidebar";
+import { CommandPalette } from "@/components/command-palette";
 import { ReadingProgressProvider } from "@/lib/reading-progress";
 import { FavoritesProvider } from "@/lib/use-favorites";
 import "./globals.css";
@@ -122,15 +119,15 @@ export default function RootLayout({
           <Providers>
             <ReadingProgressProvider>
               <FavoritesProvider>
-                <SidebarProvider>
+                {/* 17rem = the design's 272px sidebar */}
+                <SidebarProvider style={{ "--sidebar-width": "17rem" } as React.CSSProperties}>
                   <TooltipProvider>
                     <AppSidebar />
                     <SidebarInset>
-                      {/* Mobile-only trigger — the in-sidebar trigger is unreachable
-                        when the Sheet is closed */}
-                      <SidebarTrigger className="fixed top-3 right-3 z-40 md:hidden rounded-lg border border-input bg-background/80 backdrop-blur" />
+                      <MobileTopbar />
                       {children}
                     </SidebarInset>
+                    <CommandPalette />
                   </TooltipProvider>
                   <Toaster position="top-center" dir="rtl" />
                 </SidebarProvider>

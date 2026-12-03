@@ -427,7 +427,7 @@ function Chat({
 
   return (
     <>
-      <main className="flex h-svh flex-col">
+      <main className="flex h-[calc(100svh-3rem)] flex-col md:h-svh">
         <Conversation className="flex-1">
           <ConversationContent className="max-w-3xl mx-auto w-full px-4 py-8">
             {messages.length === 0 ? (

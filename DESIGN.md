@@ -52,7 +52,7 @@ Each grade has a `--grade-<name>-bg` / `--grade-<name>-fg` pair: `sahih`, `hasan
 - Spacing: 4, 8, 12, 16, 20, 24, 32, 48.
 - Radius: 4 (`rounded-sm`), 8 (`rounded-lg`), 12 (`rounded-xl`), pill.
 - One column measure, `--measure` (780px); running prose `--prose` (68ch). Sidebar 272px.
-- Breakpoints: below 1024px the sidebar is a drawer; below 640px is the phone layout.
+- Below 768px the sidebar is a drawer behind a 48px top bar.
 - Elevation is faint. A border usually does the job.
 
 ## Motion

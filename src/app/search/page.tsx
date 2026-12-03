@@ -5,7 +5,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default function SearchPage() {
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  // filled in by the ⌘K palette's "search by meaning"
+  const { q } = await searchParams;
+  const initialQuery = typeof q === "string" ? q.slice(0, 1000) : "";
   return (
     <main className="flex-1">
       <div className="mx-auto w-full max-w-5xl px-4 py-8 md:px-6 md:py-12">
@@ -17,7 +24,7 @@ export default function SearchPage() {
             ابحث في القرآن والحديث والتفسير والكتب من مكان واحد.
           </p>
         </header>
-        <VectorSearchTool />
+        <VectorSearchTool key={initialQuery} initialQuery={initialQuery} />
       </div>
     </main>
   );

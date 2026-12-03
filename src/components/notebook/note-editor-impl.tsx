@@ -32,6 +32,7 @@ import {
   type NoteBlock,
 } from "@/lib/notes";
 import { CitationPicker, type PickedCitation } from "./citation-picker";
+import { useRefreshNotes } from "./use-notes";
 
 // Citation block: a frozen snapshot of a cited source, rendered with the same
 // card the chat uses. `meta` is the hit's display fields as JSON (BlockNote
@@ -100,6 +101,7 @@ export default function NoteEditorImpl({
   initialDoc: unknown[];
 }) {
   const { resolvedTheme } = useTheme();
+  const refreshNotes = useRefreshNotes();
   const [title, setTitle] = useState(initialTitle);
   const [status, setStatus] = useState<Status>("saved");
   const [picker, setPicker] = useState<keyof typeof COLLECTION_KIND | null>(null);
@@ -139,6 +141,7 @@ export default function NoteEditorImpl({
         keepalive: true,
       });
       setStatus(r.ok ? "saved" : "error");
+      if (r.ok && body.title !== undefined) refreshNotes();
     } catch {
       setStatus("error");
     }
@@ -197,6 +200,7 @@ export default function NoteEditorImpl({
           });
           if (res.ok) {
             const n = await res.json();
+            refreshNotes();
             insert(n.id, n.title)();
           }
         },
