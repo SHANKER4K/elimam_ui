@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { HttpAgent } from "@ag-ui/client";
-import { applyEvent, settleAborted, type ChatMessage } from "./chat-events";
+import { applyEvent, currentStep, groupSteps, settleAborted, type ChatMessage, type ChatStep } from "./chat-events";
 
 const sse = (evs: object[]) => evs.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("");
 
@@ -66,4 +66,21 @@ test("settleAborted closes running tools and streaming thinking", () => {
   );
   expect(out.map((m) => m.status)).toEqual(["error", "done"]);
   expect(out[1]).toMatchObject({ durationMs: 15 });
+});
+
+test("steps group into one block; the running one is current", () => {
+  const think: ChatStep = { type: "thinking", role: "assistant", id: "r", content: "", status: "done", startedAt: 0 };
+  const tool = (status: "running" | "ok"): ChatStep => ({ type: "tool", role: "assistant", callId: status, title: status, status });
+  const items = groupSteps([
+    { type: "message", role: "user", content: "q" },
+    think,
+    { type: "message", role: "assistant", content: " " }, // empty: hidden, no split
+    tool("running"),
+    tool("ok"),
+    { type: "message", role: "assistant", content: "a" },
+    tool("ok"),
+  ]);
+  expect(items.map((i) => (Array.isArray(i) ? i.length : i.content))).toEqual(["q", 3, "a", 1]);
+  expect(currentStep(items[1] as ChatStep[])).toEqual(tool("running"));
+  expect(currentStep([think, tool("ok")])).toEqual(tool("ok"));
 });

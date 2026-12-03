@@ -89,7 +89,7 @@ export function VerseCard({
       </div>
 
       {tafsirText && showTafsir && (
-        <div className="mt-3 rounded-xl bg-card border-r-2 border-primary p-5 text-sm leading-relaxed text-muted-foreground">
+        <div className="mt-3 rounded-xl bg-card border-s-2 border-primary p-5 text-sm leading-relaxed text-muted-foreground">
           <div
             dangerouslySetInnerHTML={{ __html: tafsirText }}
             className="font-arabic [&_span.green]:text-green-700 [&_span.green]:dark:text-green-400"

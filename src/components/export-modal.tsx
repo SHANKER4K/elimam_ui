@@ -142,9 +142,9 @@ export function ExportModal({ text, source, type, children }: ExportModalProps) 
               </Button>
               <Button onClick={handleCopy} disabled={copied}>
                 {copied ? (
-                  <Check className="size-4 ml-2" />
+                  <Check data-icon="inline-start" />
                 ) : (
-                  <Copy className="size-4 ml-2" />
+                  <Copy data-icon="inline-start" />
                 )}
                 {copied ? "تم النسخ" : "نسخ"}
               </Button>

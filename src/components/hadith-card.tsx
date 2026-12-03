@@ -66,7 +66,7 @@ export function HadithCard({
 
       {/* Text */}
       <Link href={`/hadith/${bookSlug}/${hadithId}`}>
-        <div className="font-arabic leading-relaxed text-foreground text-base mb-2 cursor-pointer hover:text-primary transition-colors duration-150">
+        <div className="font-quote leading-loose text-foreground text-lg mb-2 cursor-pointer hover:text-primary transition-colors duration-150">
           {sanad && <span className="text-muted-foreground">{sanad} </span>}
           <strong>{matn || text}</strong>
         </div>
@@ -125,7 +125,7 @@ export function HadithCard({
 
       {/* Sharh expand */}
       {sharh && showSharh && (
-        <div className="mt-3 rounded-xl bg-background border-r-2 border-primary p-5 text-sm leading-relaxed text-muted-foreground">
+        <div className="mt-3 rounded-xl bg-background border-s-2 border-primary p-5 text-sm leading-relaxed text-muted-foreground">
           {sharh}
         </div>
       )}

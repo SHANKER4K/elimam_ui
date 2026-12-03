@@ -60,7 +60,7 @@ export function SidebarProfile() {
                 {user.email}
               </span>
             </div>
-            <ChevronsUpDown className="ml-auto size-4 stroke-[1.5]" />
+            <ChevronsUpDown className="ms-auto size-4 stroke-[1.5]" />
           </SidebarMenuButton>
         </DropdownMenuTrigger>
 

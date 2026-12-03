@@ -68,12 +68,12 @@ export default async function VerseDetailPage({
             { label: `الآية ${ayah.numberInSurah}` },
           ]}
         />
-        <Link href={`/quran/${surahNum}`}>
-          <Button variant="ghost" size="sm">
-            <ArrowRight className="ml-2 size-4" />
+        <Button asChild variant="ghost" size="sm">
+          <Link href={`/quran/${surahNum}`}>
+            <ArrowRight data-icon="inline-start" />
             العودة إلى سورة {ayah.surahNameAr}
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
 
       <div className="max-w-3xl mx-auto space-y-6">
@@ -136,22 +136,22 @@ export default async function VerseDetailPage({
 
         <div className="flex justify-between gap-4">
           {prev ? (
-            <Link href={`/quran/${surahNum}/${prev}`}>
-              <Button variant="outline" size="sm">
-                <ArrowRight className="ml-2 size-4" />
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/quran/${surahNum}/${prev}`}>
+                <ArrowRight data-icon="inline-start" />
                 الآية {prev}
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           ) : (
             <div />
           )}
           {next ? (
-            <Link href={`/quran/${surahNum}/${next}`}>
-              <Button variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/quran/${surahNum}/${next}`}>
                 الآية {next}
-                <ArrowLeft className="mr-2 size-4" />
-              </Button>
-            </Link>
+                <ArrowLeft data-icon="inline-end" />
+              </Link>
+            </Button>
           ) : (
             <div />
           )}

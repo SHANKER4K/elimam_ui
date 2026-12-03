@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { ChatStatus } from "ai";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -11,30 +11,16 @@ import { fetchHistory } from "@/lib/chat-history";
 import { HttpAgent, EventType } from "@ag-ui/client";
 import {
   applyEvent,
+  currentStep,
   errorMessage,
+  groupSteps,
   settleAborted,
   type ChatMessage,
+  type ChatStep,
 } from "@/lib/chat-events";
 import { listMyProviders, type MyProviders } from "@/lib/providers";
 import { ApiKeyGate } from "@/components/api-key-gate";
 
-import {
-  PromptInputProvider,
-  PromptInput,
-  PromptInputBody,
-  PromptInputTextarea,
-  PromptInputFooter,
-  PromptInputTools,
-  PromptInputButton,
-  PromptInputSubmit,
-  type PromptInputMessage,
-  PromptInputSelect,
-  PromptInputSelectTrigger,
-  PromptInputSelectContent,
-  PromptInputSelectItem,
-  PromptInputSelectValue,
-  usePromptInputController,
-} from "@/components/ai-elements/prompt-input";
 import {
   ModelSelector,
   ModelSelectorContent,
@@ -48,27 +34,48 @@ import {
   ModelSelectorName,
   ModelSelectorTrigger,
 } from "@/components/ai-elements/model-selector";
+import { MessageResponse } from "@/components/ai-elements/message";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Button } from "@/components/ui/button";
 import {
-  Conversation,
-  ConversationContent,
-  ConversationScrollButton,
-} from "@/components/ai-elements/conversation";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
-  Message,
-  MessageContent,
-  MessageResponse,
-} from "@/components/ai-elements/message";
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import { Message, MessageContent, MessageFooter } from "@/components/ui/message";
 import {
-  ChainOfThought,
-  ChainOfThoughtContent,
-  ChainOfThoughtHeader,
-} from "@/components/ai-elements/chain-of-thought";
-import { ChatContainerScrollAnchor } from "@/components/ui/chat-container";
-import { Tool } from "@/components/ui/tool";
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { Tool, ToolLine } from "@/components/ui/tool";
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceDescription,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "@/components/ui/trace";
+import { ArrowUp, Brain, ChevronDown, ListChecks, Square } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { formatToolDuration } from "@/lib/format";
 import { citationsToPlainText } from "@/lib/citation";
-import { cn } from "@/lib/utils";
 
 export type ChatModel = {
   chef: string;
@@ -94,28 +101,97 @@ const VARIANT_LABELS: Record<string, string> = {
 const variantLabel = (v: string) => VARIANT_LABELS[v] ?? v;
 
 type ThinkingItem = Extract<ChatMessage, { type: "thinking" }>;
+type StepOpen = { open: boolean; onOpenChange: (open: boolean) => void };
 
-function ThinkingBlock({ msg }: { msg: ThinkingItem }) {
+function ThinkingLine({ msg }: { msg: ThinkingItem }) {
   const streaming = msg.status === "streaming";
   const duration = formatToolDuration(msg.durationMs);
   return (
-    <ChainOfThought defaultOpen={streaming} className="my-1">
-      <ChainOfThoughtHeader>
+    <TraceLine status={streaming ? "running" : undefined}>
+      <TraceIcon>
+        <Brain />
+      </TraceIcon>
+      <TraceTitle>
         {streaming
           ? "جارٍ التفكير..."
           : duration
             ? `فكّر لمدة ${duration}`
             : "تفكير"}
-      </ChainOfThoughtHeader>
-      <ChainOfThoughtContent>
-        <p
-          dir="rtl"
-          className="text-sm leading-7 text-muted-foreground whitespace-pre-wrap"
-        >
-          {msg.content}
-        </p>
-      </ChainOfThoughtContent>
-    </ChainOfThought>
+      </TraceTitle>
+    </TraceLine>
+  );
+}
+
+function ThinkingBlock({ msg, ...state }: { msg: ThinkingItem } & StepOpen) {
+  return (
+    <TraceCollapsible {...state}>
+      <TraceCollapsibleTrigger>
+        <ThinkingLine msg={msg} />
+      </TraceCollapsibleTrigger>
+      <TraceCollapsibleContent className="text-sm leading-7 whitespace-pre-wrap">
+        {msg.content}
+      </TraceCollapsibleContent>
+    </TraceCollapsible>
+  );
+}
+
+const arCount = new Intl.NumberFormat("ar-EG");
+
+// One closed line per block of thinking/tool steps: the current step while the
+// block is working, a summary once it is done. Clicking it lists every step.
+function Steps({ steps, active }: { steps: ChatStep[]; active: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [openSteps, setOpenSteps] = useState<Record<number, boolean>>({});
+  const single = steps.length === 1;
+
+  const rows = steps.map((step, k) => {
+    const state: StepOpen = {
+      open: openSteps[k] ?? false,
+      onOpenChange: (value) => {
+        setOpenSteps((prev) => ({ ...prev, [k]: value }));
+        // keeps an opened lone step visible when a second one arrives
+        if (single) setOpen(value);
+      },
+    };
+    return step.type === "tool" ? (
+      <Tool key={k} call={step} {...state} />
+    ) : (
+      <ThinkingBlock key={k} msg={step} {...state} />
+    );
+  });
+
+  if (single) return <Trace>{rows}</Trace>;
+
+  const current = currentStep(steps);
+  const failed = steps.filter((s) => s.status === "error").length;
+  return (
+    <Trace>
+      <TraceCollapsible open={open} onOpenChange={setOpen}>
+        <TraceCollapsibleTrigger>
+          {active && !open ? (
+            current.type === "tool" ? (
+              <ToolLine call={current} />
+            ) : (
+              <ThinkingLine msg={current} />
+            )
+          ) : (
+            <TraceLine status={active ? "running" : failed ? "error" : undefined}>
+              <TraceIcon>
+                <ListChecks />
+              </TraceIcon>
+              <TraceTitle>خطوات العمل</TraceTitle>
+              <TraceDescription>
+                {arCount.format(steps.length)}
+                {failed > 0 && ` · فشل ${arCount.format(failed)}`}
+              </TraceDescription>
+            </TraceLine>
+          )}
+        </TraceCollapsibleTrigger>
+        <TraceCollapsibleContent>
+          <Trace>{rows}</Trace>
+        </TraceCollapsibleContent>
+      </TraceCollapsible>
+    </Trace>
   );
 }
 
@@ -126,28 +202,15 @@ export default function HomePage({
   models: ChatModel[];
   sessionId?: string;
 }) {
-  return (
-    <PromptInputProvider>
-      <Chat models={models} sessionId={sessionId} />
-    </PromptInputProvider>
-  );
-}
-
-function Chat({
-  models,
-  sessionId,
-}: {
-  models: ChatModel[];
-  sessionId?: string;
-}) {
-  const controller = usePromptInputController();
   const router = useRouter();
   const { authClient } = useAuth<AppAuthClient>();
   const { data: session } = useSession(authClient);
   const userId = session?.user?.id;
 
+  const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<ChatStatus>("ready");
+  const busy = status === "submitted" || status === "streaming";
   const [modelId, setModelId] = useState<string>(models[0]?.id ?? "");
   const [variant, setVariant] = useState<string>(
     models[0]?.variants[0] ?? "low",
@@ -294,221 +357,181 @@ function Chat({
     }
   }
 
-  const handleSubmit = useCallback(
-    (message: PromptInputMessage) => {
-      const text = message.text?.trim();
-      if (!text || !userId) return;
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const text = input.trim();
+    if (!text || !userId || busy) return;
+    setInput("");
 
-      // If the selected model needs a key and the user hasn't set one,
-      // stash the message and open the gate; we re-fire runStream after save.
-      if (keyStatus === "missing" && selectedConnection) {
-        pendingTextRef.current = text;
-        setGate({
-          open: true,
-          connectionId: selectedConnection.id,
-          providerName: selectedConnection.name,
-          docsUrl:
-            myProviders?.catalog.find(
-              (c) => c.slug === selectedConnection.slug,
-            )?.docsUrl ?? null,
-        });
-        return;
-      }
-
-      // First send from `/` (no URL sessionId) — lazy-generate, push the
-      // URL so reload/share works, then send. The push is async; runStream
-      // already pulls sessionIdRef.current so the order is fine.
-      const isFresh = !sessionIdRef.current;
-      if (isFresh) {
-        sessionIdRef.current = crypto.randomUUID();
-        navigateToSession(sessionIdRef.current); // was router.push(...)
-
-        // router.push(`/${sessionIdRef.current}`);
-      }
-
-      setMessages((prev) => [
-        ...prev,
-        { type: "message", role: "user", content: text },
-      ]);
-      setStatus("submitted");
-      runStream(text);
-    },
-    // runStream closes over selectedModel/variant which change per render
-    /* eslint-disable-next-line react-hooks/exhaustive-deps */
-    [
-      userId,
-      keyStatus,
-      selectedConnection,
-      selectedChef,
-      selectedModel,
-      variant,
-      router,
-      myProviders,
-    ],
-  );
-
-  // Groups consecutive tool/thinking trace items of a turn into one stacked
-  // block so multi-step runs read as a single trace above the assistant's
-  // text, instead of disconnected floating cards. Collapsibility is provided
-  // per-item (ChainOfThought / Tool), keeping live activity visible.
-  function renderTurnItems(): ReactNode[] {
-    const out: ReactNode[] = [];
-    let i = 0;
-    while (i < messages.length) {
-      const msg = messages[i];
-      if (msg.type === "tool" || msg.type === "thinking") {
-        let j = i;
-        while (
-          j < messages.length &&
-          (messages[j].type === "tool" || messages[j].type === "thinking")
-        ) {
-          j++;
-        }
-        out.push(
-          <div
-            key={`trace-${i}`}
-            className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-1.5"
-          >
-            {messages.slice(i, j).map((tm, k) =>
-              tm.type === "tool" ? (
-                <Tool
-                  key={i + k}
-                  className="w-full max-w-md text-sm m-0"
-                  call={tm}
-                />
-              ) : tm.type === "thinking" ? (
-                <ThinkingBlock key={i + k} msg={tm} />
-              ) : null,
-            )}
-          </div>,
-        );
-        i = j;
-      } else {
-        out.push(
-          <Fragment key={i}>
-            <div className={cn(msg.role === "user" && "flex justify-end")}>
-              <Message
-                from={msg.role}
-                className={cn(
-                  "group/message relative max-w-[70ch]",
-                  msg.role === "user" && " rounded-xl px-5 py-3",
-                )}
-              >
-                <MessageContent>
-                  <MessageResponse
-                    className={cn(
-                      msg.role === "assistant" &&
-                        "text-foreground leading-relaxed",
-                    )}
-                  >
-                    {msg.content}
-                  </MessageResponse>
-                </MessageContent>
-                {msg.role === "assistant" && (
-                  <div className="mt-2 opacity-100 md:opacity-0 md:group-hover/message:opacity-100 transition-opacity duration-150">
-                    <div className="absolute left-0">
-                      <CopyButton
-                        text={citationsToPlainText(msg.content.trim())}
-                        variant="ghost"
-                        size="icon"
-                      />
-                    </div>
-                  </div>
-                )}
-              </Message>
-            </div>
-          </Fragment>,
-        );
-        i++;
-      }
+    // If the selected model needs a key and the user hasn't set one,
+    // stash the message and open the gate; we re-fire runStream after save.
+    if (keyStatus === "missing" && selectedConnection) {
+      pendingTextRef.current = text;
+      setGate({
+        open: true,
+        connectionId: selectedConnection.id,
+        providerName: selectedConnection.name,
+        docsUrl:
+          myProviders?.catalog.find(
+            (c) => c.slug === selectedConnection.slug,
+          )?.docsUrl ?? null,
+      });
+      return;
     }
-    return out;
+
+    // First send from `/` (no URL sessionId) — lazy-generate, push the
+    // URL so reload/share works, then send. The push is async; runStream
+    // already pulls sessionIdRef.current so the order is fine.
+    const isFresh = !sessionIdRef.current;
+    if (isFresh) {
+      sessionIdRef.current = crypto.randomUUID();
+      navigateToSession(sessionIdRef.current); // was router.push(...)
+
+      // router.push(`/${sessionIdRef.current}`);
+    }
+
+    setMessages((prev) => [
+      ...prev,
+      { type: "message", role: "user", content: text },
+    ]);
+    setStatus("submitted");
+    runStream(text);
+  }
+
+  function renderTurnItems(): ReactNode[] {
+    return groupSteps(messages).map((item, i, items) => {
+      if (Array.isArray(item)) {
+        return (
+          <MessageScrollerItem key={i} messageId={String(i)}>
+            <Steps steps={item} active={busy && i === items.length - 1} />
+          </MessageScrollerItem>
+        );
+      }
+      const msg = item;
+      const isUser = msg.role === "user";
+      const body = <MessageResponse>{msg.content}</MessageResponse>;
+      return (
+        <MessageScrollerItem key={i} messageId={String(i)} scrollAnchor={isUser}>
+          <Message align={isUser ? "end" : "start"}>
+            <MessageContent>
+              {isUser ? (
+                <Bubble variant="muted" align="end">
+                  <BubbleContent>{body}</BubbleContent>
+                </Bubble>
+              ) : (
+                <>
+                  <div className="max-w-[70ch] leading-relaxed">{body}</div>
+                  <MessageFooter className="justify-end px-0 transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover/message:opacity-100">
+                    <CopyButton
+                      text={citationsToPlainText(msg.content.trim())}
+                      variant="ghost"
+                      size="icon"
+                    />
+                  </MessageFooter>
+                </>
+              )}
+            </MessageContent>
+          </Message>
+        </MessageScrollerItem>
+      );
+    });
   }
 
   return (
     <>
       <main className="flex h-[calc(100svh-3rem)] flex-col md:h-svh">
-        <Conversation className="flex-1">
-          <ConversationContent className="max-w-3xl mx-auto w-full px-4 py-8">
-            {messages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center flex-1 py-24 text-center gap-8">
-                {sessionId && (
-                  <Link
-                    href="/"
-                    className="text-xs text-muted-foreground hover:text-foreground"
-                    dir="rtl"
+        {messages.length === 0 ? (
+          <div className="flex-1 overflow-y-auto px-4">
+            <div className="flex flex-col items-center justify-center flex-1 py-24 text-center gap-8">
+              {sessionId && (
+                <Link
+                  href="/"
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                  dir="rtl"
+                >
+                  ← محادثة جديدة
+                </Link>
+              )}
+              <div className="relative w-12 h-12 flex items-center justify-center mb-2">
+                <div className="absolute w-full h-px bg-primary/30" />
+                <div className="absolute h-full w-px bg-primary/30" />
+                <div className="size-3 rotate-45 bg-primary/20" />
+              </div>
+              <div className="flex flex-col items-center gap-3">
+                <h1 className="font-arabic text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+                  ما الذي تريد أن تتعلمه؟
+                </h1>
+                <p className="text-muted-foreground text-sm max-w-xs leading-relaxed">
+                  اسأل عن آية أو حديث أو مسألة، وسأجيبك بمصادر من القرآن
+                  والسنة
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2 w-full max-w-lg">
+                {suggestedPrompts.map((prompt) => (
+                  <Button
+                    key={prompt}
+                    variant="outline"
+                    onClick={() => setInput(prompt)}
                   >
-                    ← محادثة جديدة
-                  </Link>
-                )}
-                <div className="relative w-12 h-12 flex items-center justify-center mb-2">
-                  <div className="absolute w-full h-px bg-primary/30" />
-                  <div className="absolute h-full w-px bg-primary/30" />
-                  <div className="size-3 rotate-45 bg-primary/20" />
-                </div>
-                <div className="flex flex-col items-center gap-3">
-                  <h1 className="font-arabic text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
-                    ما الذي تريد أن تتعلمه؟
-                  </h1>
-                  <p className="text-muted-foreground text-sm max-w-xs leading-relaxed">
-                    اسأل عن آية أو حديث أو مسألة، وسأجيبك بمصادر من القرآن
-                    والسنة
-                  </p>
-                </div>
-                <div className="flex flex-wrap justify-center gap-2 w-full max-w-lg">
-                  {suggestedPrompts.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => controller.textInput.setInput(prompt)}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors duration-150 rounded-lg border border-border bg-card px-4 py-2.5 text-start hover:bg-secondary"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
+                    {prompt}
+                  </Button>
+                ))}
               </div>
-            ) : (
-              renderTurnItems()
-            )}
-            {/* Skeleton only before the first visible activity of the turn;
-                once thinking/tool/text arrives, that is the indicator. */}
-            {status === "submitted" && (
-              <div className="space-y-3 my-4 animate-pulse">
-                <div className="h-4 bg-muted rounded-md w-3/4" />
-                <div className="h-4 bg-muted rounded-md w-1/2" />
-                <div className="h-20 bg-muted rounded-xl w-full border-r-2 border-primary/30" />
-              </div>
-            )}
-          </ConversationContent>
-          <ChatContainerScrollAnchor />
-          <ConversationScrollButton />
-        </Conversation>
+            </div>
+          </div>
+        ) : (
+          // mounted only with messages, so a loaded history opens at its end
+          <MessageScrollerProvider autoScroll>
+            <MessageScroller className="flex-1">
+              <MessageScrollerViewport>
+                <MessageScrollerContent className="mx-auto w-full max-w-3xl px-4 py-8">
+                  {renderTurnItems()}
+                  {/* Skeleton only before the first visible activity of the
+                      turn; once thinking/tool/text arrives, that is the indicator. */}
+                  {status === "submitted" && (
+                    <MessageScrollerItem className="flex flex-col gap-3">
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="h-4 w-1/2" />
+                      <Skeleton className="h-20 w-full" />
+                    </MessageScrollerItem>
+                  )}
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton />
+            </MessageScroller>
+          </MessageScrollerProvider>
+        )}
 
         <div className="max-w-3xl mx-auto w-full px-4 pb-4 pt-2">
-          <div className="bg-card rounded-2xl border border-input shadow-sm p-2">
-            <PromptInput onSubmit={handleSubmit} className="relative w-full">
-              <PromptInputBody>
-                <PromptInputTextarea
-                  placeholder="اكتب سؤالك هنا..."
-                  className="max-h-[200px] min-h-[44px] placeholder:text-muted-foreground"
-                />
-              </PromptInputBody>
-              <PromptInputFooter>
-                <PromptInputTools className="gap-2 flex-wrap">
-                  {models.length === 0 ? (
-                    <PromptInputButton
-                      onClick={() => router.push("/settings/providers")}
-                    >
-                      أضف مزوداً لبدء المحادثة
-                    </PromptInputButton>
-                  ) : (
+          <form onSubmit={handleSubmit}>
+            <InputGroup className="rounded-2xl bg-card">
+              <InputGroupTextarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }}
+                aria-label="سؤالك"
+                placeholder="اكتب سؤالك هنا..."
+                className="max-h-[200px] min-h-[44px]"
+              />
+              <InputGroupAddon align="block-end" className="flex-wrap">
+                {models.length === 0 ? (
+                  <InputGroupButton
+                    size="sm"
+                    onClick={() => router.push("/settings/providers")}
+                  >
+                    أضف مزوداً لبدء المحادثة
+                  </InputGroupButton>
+                ) : (
                   <ModelSelector
                     open={modelSelectorOpen}
                     onOpenChange={setModelSelectorOpen}
                   >
                     <ModelSelectorTrigger asChild>
-                      <PromptInputButton>
+                      <InputGroupButton size="sm">
                         {selectedModel?.chefSlug && (
                           <ModelSelectorLogo
                             provider={selectedModel.chefSlug}
@@ -519,7 +542,7 @@ function Chat({
                             {selectedModel.name}
                           </ModelSelectorName>
                         )}
-                      </PromptInputButton>
+                      </InputGroupButton>
                     </ModelSelectorTrigger>
                     <ModelSelectorContent>
                       <ModelSelectorInput placeholder="ابحث عن النموذج..." />
@@ -575,28 +598,53 @@ function Chat({
                       </ModelSelectorList>
                     </ModelSelectorContent>
                   </ModelSelector>
-                  )}
+                )}
 
-                  <PromptInputSelect value={variant} onValueChange={setVariant}>
-                    <PromptInputSelectTrigger className="max-w-[120px]">
-                      <PromptInputSelectValue />
-                    </PromptInputSelectTrigger>
-                    <PromptInputSelectContent>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <InputGroupButton size="sm" aria-label="مستوى التفكير">
+                      {variantLabel(variant)}
+                      <ChevronDown />
+                    </InputGroupButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" side="top">
+                    <DropdownMenuRadioGroup value={variant} onValueChange={setVariant}>
                       {(selectedModel?.variants ?? ["low"]).map((v) => (
-                        <PromptInputSelectItem key={v} value={v}>
+                        <DropdownMenuRadioItem key={v} value={v}>
                           {variantLabel(v)}
-                        </PromptInputSelectItem>
+                        </DropdownMenuRadioItem>
                       ))}
-                    </PromptInputSelectContent>
-                  </PromptInputSelect>
-                </PromptInputTools>
-                <PromptInputSubmit
-                  status={status}
-                  onStop={() => agentRef.current?.abortRun()}
-                />
-              </PromptInputFooter>
-            </PromptInput>
-          </div>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <InputGroupButton
+                  className="ms-auto"
+                  variant="default"
+                  size="icon-sm"
+                  type={busy ? "button" : "submit"}
+                  aria-label={busy ? "إيقاف" : "إرسال"}
+                  onClick={
+                    busy
+                      ? (e) => {
+                          // the button turns back into "submit" once the run settles
+                          e.preventDefault();
+                          agentRef.current?.abortRun();
+                        }
+                      : undefined
+                  }
+                >
+                  {status === "submitted" ? (
+                    <Spinner />
+                  ) : status === "streaming" ? (
+                    <Square />
+                  ) : (
+                    <ArrowUp />
+                  )}
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          </form>
           <p className="mt-2 text-center text-xs text-muted-foreground/60">
             قد يخطئ الذكاء الاصطناعي، تحقق من المصادر
           </p>

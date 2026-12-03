@@ -53,12 +53,12 @@ export default async function SurahPage({ params }: SurahPageProps) {
             { label: surah.nameAr },
           ]}
         />
-        <Link href="/quran">
-          <Button variant="ghost" size="sm">
-            <ArrowRight className="ml-2 size-4" />
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/quran">
+            <ArrowRight data-icon="inline-start" />
             العودة إلى فهرس السور
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
 
       <div className="text-center mb-8">

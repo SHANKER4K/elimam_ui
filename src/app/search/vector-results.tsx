@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import {
   Collapsible,
   CollapsibleContent,
@@ -147,7 +148,10 @@ export function VectorResults({
                     {text !== undefined && text !== null && text !== "" ? (
                       <p
                         dir="rtl"
-                        className="font-arabic text-lg leading-9 sm:text-xl text-foreground/95"
+                        className={cn(
+                          collection === "quran" ? "font-quran" : "font-quote",
+                          "text-lg leading-9 sm:text-xl text-foreground/95",
+                        )}
                       >
                         {formatValue(text)}
                       </p>
@@ -166,7 +170,7 @@ export function VectorResults({
                         variant="outline"
                         className="rounded-lg border-border/80 bg-background/60 px-2.5 py-1 text-xs font-normal text-muted-foreground"
                       >
-                        <span className="font-medium text-foreground/80 ml-1">
+                        <span className="font-medium text-foreground/80 me-1">
                           {reranked !== null ? "ترتيب:" : "score:"}
                         </span>{" "}
                         {(reranked ?? firstStage)?.toFixed(4)}
@@ -178,7 +182,7 @@ export function VectorResults({
                         variant="outline"
                         className="rounded-lg border-border/80 bg-background/60 px-2.5 py-1 text-xs font-normal text-muted-foreground"
                       >
-                        <span className="font-medium text-foreground/80 ml-1">
+                        <span className="font-medium text-foreground/80 me-1">
                           {m.label}:
                         </span>{" "}
                         {m.value}

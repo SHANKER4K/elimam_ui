@@ -12,6 +12,7 @@ import { Copy, Check, ChevronDown, FileText, Link, Type } from "lucide-react";
 import { toast } from "sonner";
 import { stripDiacritics } from "@/lib/citation";
 import { copyToClipboard } from "@/lib/clipboard";
+import { cn } from "@/lib/utils";
 
 interface CopyButtonProps {
   text: string;
@@ -46,13 +47,13 @@ export function CopyButton({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button className={`${className} relative`} variant={variant} size={size}>
+        <Button className={cn("relative", className)} variant={variant} size={size} aria-label="نسخ">
           {copied ? (
-            <Check className="size-4" />
+            <Check />
           ) : (
             <>
-              <ChevronDown className="size-3 mr-1" />
-              <Copy className="size-4" />
+              <ChevronDown className="size-3" />
+              <Copy />
             </>
           )}
         </Button>
@@ -61,7 +62,7 @@ export function CopyButton({
         <DropdownMenuItem
           onClick={() => handleCopy(citationText || text, "بالتشكيل")}
         >
-          <Type className="size-4 ml-2" />
+          <Type />
           نسخ بالتشكيل
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -69,7 +70,7 @@ export function CopyButton({
             handleCopy(stripDiacritics(citationText || text), "نص بسيط")
           }
         >
-          <FileText className="size-4 ml-2" />
+          <FileText />
           نسخ نص بسيط
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -82,7 +83,7 @@ export function CopyButton({
             );
           }}
         >
-          <Link className="size-4 ml-2" />
+          <Link />
           نسخ مع المصدر
         </DropdownMenuItem>
       </DropdownMenuContent>

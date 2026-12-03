@@ -205,7 +205,7 @@ export function ChapterReader({
           onClick={() => goTo(currentIndex - 1)}
           disabled={currentIndex === 0}
         >
-          <ChevronRight className="size-4 ml-1" />
+          <ChevronRight data-icon="inline-start" />
           السابق
         </Button>
         <span className="text-sm text-muted-foreground tabular-nums min-w-16 text-center">
@@ -218,29 +218,29 @@ export function ChapterReader({
           disabled={currentIndex === hadiths.length - 1}
         >
           التالي
-          <ChevronLeft className="size-4 mr-1" />
+          <ChevronLeft data-icon="inline-end" />
         </Button>
       </div>
 
       {/* Bottom navigation — chapter links */}
       <div className="flex items-center justify-between mt-8 pt-6 border-t">
         {prevChapter ? (
-          <Link href={`/hadith/${bookSlug}/chapter/${prevChapter.order}`}>
-            <Button variant="outline" size="sm">
-              <ChevronRight className="size-4 ml-1" />
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/hadith/${bookSlug}/chapter/${prevChapter.order}`}>
+              <ChevronRight data-icon="inline-start" />
               {prevChapter.nameAr}
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         ) : (
           <div />
         )}
         {nextChapter ? (
-          <Link href={`/hadith/${bookSlug}/chapter/${nextChapter.order}`}>
-            <Button variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/hadith/${bookSlug}/chapter/${nextChapter.order}`}>
               {nextChapter.nameAr}
-              <ChevronLeft className="size-4 mr-1" />
-            </Button>
-          </Link>
+              <ChevronLeft data-icon="inline-end" />
+            </Link>
+          </Button>
         ) : (
           <div />
         )}

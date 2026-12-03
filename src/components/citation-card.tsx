@@ -107,7 +107,7 @@ export function CitationCard(props: CitationProps) {
         className={
           kind === "quran"
             ? "font-quran text-2xl leading-[2] text-foreground"
-            : "font-arabic text-base leading-8 text-foreground"
+            : "font-quote text-lg leading-9 text-foreground"
         }
       >
         {text}
@@ -164,7 +164,7 @@ export function CitationCard(props: CitationProps) {
     body = (
       <p
         dir="rtl"
-        className="font-arabic text-base leading-8 text-foreground"
+        className="font-quote text-lg leading-9 text-foreground"
       >
         {text}
       </p>
@@ -225,7 +225,7 @@ export function CitationCard(props: CitationProps) {
               className={
                 kind === "quran"
                   ? "max-h-[60vh] overflow-y-auto whitespace-pre-wrap font-quran text-2xl leading-[2]"
-                  : "max-h-[60vh] overflow-y-auto whitespace-pre-wrap font-arabic text-lg leading-9"
+                  : "max-h-[60vh] overflow-y-auto whitespace-pre-wrap font-quote text-xl leading-10"
               }
             >
               {text}

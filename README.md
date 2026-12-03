@@ -10,7 +10,7 @@ Islamic platform for students of knowledge, preachers, and speakers. Browse the 
 - **Global Search** — Search across Quran and hadiths simultaneously
 - **Export to Image** — Generate shareable images of verses or hadiths
 - **Dark Mode** — Light/dark theme toggle
-- **RTL Arabic** — Full right-to-left support with Noto Arabic and Amiri Quran fonts
+- **RTL Arabic** — Full right-to-left support with Tajawal, Amiri and Amiri Quran fonts
 
 <!-- SCREENSHOTS_START -->
 <!-- Add screenshots here: -->
