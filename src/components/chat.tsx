@@ -409,18 +409,22 @@ export default function HomePage({
       }
       const msg = item;
       const isUser = msg.role === "user";
-      const body = <MessageResponse>{msg.content}</MessageResponse>;
       return (
         <MessageScrollerItem key={i} messageId={String(i)} scrollAnchor={isUser}>
           <Message align={isUser ? "end" : "start"}>
             <MessageContent>
               {isUser ? (
                 <Bubble variant="muted" align="end">
-                  <BubbleContent>{body}</BubbleContent>
+                  {/* plain text: a typed citation tag must not look like a source */}
+                  <BubbleContent dir="auto" className="whitespace-pre-wrap">
+                    {msg.content}
+                  </BubbleContent>
                 </Bubble>
               ) : (
                 <>
-                  <div className="max-w-[70ch] leading-relaxed">{body}</div>
+                  <div className="max-w-[70ch] leading-relaxed">
+                    <MessageResponse>{msg.content}</MessageResponse>
+                  </div>
                   <MessageFooter className="justify-end px-0 transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover/message:opacity-100">
                     <CopyButton
                       text={citationsToPlainText(msg.content.trim())}

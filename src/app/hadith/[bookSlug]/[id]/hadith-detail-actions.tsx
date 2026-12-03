@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Copy, Check, Image } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
-import { ExportModal } from "@/components/export-modal";
 import { formatHadithCitation } from "@/lib/citation";
 import { copyToClipboard } from "@/lib/clipboard";
 
@@ -71,15 +70,6 @@ export function HadithDetailActions({
         {copiedAll ? <Check className="size-4" /> : <Copy className="size-4" />}
         الكل
       </Button>
-      <ExportModal
-        text={citationAr}
-        source={`${bookNameAr} - حديث رقم ${hadithNumber}`}
-        type="hadith"
-      >
-        <Button variant="ghost" size="sm">
-          <Image className="size-4" /> {/* eslint-disable-line jsx-a11y/alt-text */}
-        </Button>
-      </ExportModal>
     </div>
   );
 }

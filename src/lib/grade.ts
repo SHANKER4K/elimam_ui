@@ -14,7 +14,15 @@ export const GRADE_LABELS: Record<GradeCanonical, string> = {
   daif: "ضعيف",
   very_daif: "ضعيف جدًا",
   mawdu: "موضوع",
-  unknown: "غير محكوم عليه",
+  unknown: "غير مذكورة",
+};
+
+/** Warning shown under a quote; sahih and hasan carry none. */
+export const GRADE_CAUTION: Partial<Record<GradeCanonical, string>> = {
+  daif: "رواية ضعيفة — لا تُقدَّم دليلًا، وإن ذُكرت فمع بيان درجتها.",
+  very_daif: "رواية شديدة الضعف — لا يصحّ الاستدلال بها ولا تقويتها بغيرها.",
+  mawdu: "رواية موضوعة — لا تُروى إلا مع التصريح بوضعها.",
+  unknown: "لا درجة لهذه الرواية في القاعدة — تحتاج تخريجًا قبل الاستدلال بها.",
 };
 
 // Strip tashkeel + tatweel and fold alef/ya forms so "ضعيفٌ جداً" matches.
@@ -51,4 +59,13 @@ export function normalizeGrade(raw: string | null | undefined): GradeCanonical {
   if ((GRADE_CANONICAL as readonly string[]).includes(raw)) return raw as GradeCanonical;
   const s = fold(raw);
   return RULES.find(([, re]) => re.test(s))?.[0] ?? "unknown";
+}
+
+/**
+ * Grade of a quoted source, or null when it is not graded: the Quran never is,
+ * and only hadith are expected to be (tafsir, books and athar carry none).
+ */
+export function citationGrade(kind: string, raw: string | null | undefined): GradeCanonical | null {
+  if (kind === "quran" || (!raw && kind !== "hadith")) return null;
+  return normalizeGrade(raw);
 }

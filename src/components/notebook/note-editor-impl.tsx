@@ -50,13 +50,19 @@ const Citation = createReactBlockSpec(
     content: "none",
   },
   {
-    render: ({ block }) => {
+    render: ({ block, editor }) => {
       const p = block.props;
       let meta: Record<string, string> = {};
       try { meta = JSON.parse(p.meta); } catch {}
       return (
         <div className="w-full" dir="rtl" contentEditable={false}>
-          <CitationCard kind={p.kind as CitationKind} id={p.refId} grade={p.grade || undefined} {...meta}>
+          <CitationCard
+            {...meta}
+            kind={p.kind as CitationKind}
+            id={p.refId}
+            grade={p.grade || undefined}
+            onRemove={() => editor.removeBlocks([block])}
+          >
             {p.quote}
           </CitationCard>
         </div>

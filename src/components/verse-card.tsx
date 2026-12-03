@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, ChevronUp, Share } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { CopyButton } from "./copy-button";
-import { ExportModal } from "./export-modal";
 import { FavoriteButton } from "./favorite-button";
 import { useFavorites, type FavoriteItem } from "@/lib/use-favorites";
 import { formatVerseCitation } from "@/lib/citation";
@@ -62,15 +61,6 @@ export function VerseCard({
           }
         />
         <CopyButton text={textUthmani} citationText={citationText} />
-        <ExportModal
-          text={textUthmani}
-          source={`${surahName} - الآية ${verseNumber}`}
-          type="ayah"
-        >
-          <Button variant="ghost" size="icon" className="size-8 rounded-full hover:bg-muted">
-            <Share className="size-4 stroke-[1.5]" />
-          </Button>
-        </ExportModal>
         {tafsirText && (
           <Button
             variant="ghost"

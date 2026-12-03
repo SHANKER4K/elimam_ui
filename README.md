@@ -8,7 +8,6 @@ Islamic platform for students of knowledge, preachers, and speakers. Browse the 
 - **Hadith Collections** — Sahih Bukhari & Muslim with chapters, grades, and narrators
 - **Themes** — Group related ayahs and hadiths under research topics
 - **Global Search** — Search across Quran and hadiths simultaneously
-- **Export to Image** — Generate shareable images of verses or hadiths
 - **Dark Mode** — Light/dark theme toggle
 - **RTL Arabic** — Full right-to-left support with Tajawal, Amiri and Amiri Quran fonts
 
