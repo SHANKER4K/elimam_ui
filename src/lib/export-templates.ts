@@ -112,7 +112,7 @@ export const templates: ExportTemplate[] = [
       <div class="arabic-text">${text}</div>
     </div>
     <div class="source">${source}</div>
-    <div class="watermark">SHK Islam</div>
+    <div class="watermark">Elimam</div>
   </div>
 </body>
 </html>`,
@@ -153,7 +153,7 @@ export const templates: ExportTemplate[] = [
       <div class="arabic-text">${text}</div>
     </div>
     <div class="source">${source}</div>
-    <div class="watermark">SHK Islam</div>
+    <div class="watermark">Elimam</div>
   </div>
 </body>
 </html>`,
@@ -209,7 +209,7 @@ export const templates: ExportTemplate[] = [
       <div class="arabic-text">${text}</div>
     </div>
     <div class="source">${source}</div>
-    <div class="watermark">SHK Islam</div>
+    <div class="watermark">Elimam</div>
   </div>
 </body>
 </html>`,

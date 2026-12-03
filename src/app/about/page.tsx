@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 export const metadata: Metadata = {
   title: "عن المنصة",
   description:
-    "تعرف على منصة SHK Islam، مصادر البيانات، ومنهجية المراجعة العلمية.",
+    "تعرف على منصة Elimam، مصادر البيانات، ومنهجية المراجعة العلمية.",
 };
 
 export default function AboutPage() {
@@ -18,7 +18,7 @@ export default function AboutPage() {
           عن المنصة
         </h1>
         <p className="text-muted-foreground font-arabic leading-relaxed max-w-[65ch]">
-          منصة SHK Islam هي منصة إسلامية متخصصة موجهة لطلاب العلم والدعاة
+          منصة Elimam هي منصة إسلامية متخصصة موجهة لطلاب العلم والدعاة
           والخطباء. توفر المنصة نصوص القرآن الكريم مع التفسير الميسر،
           والأحاديث النبوية الصحيحة من كتب موثوقة، فضلاً عن مواضيع إسلامية
           متنوعة تجمع الآيات والأحاديث في سياق واحد.
@@ -51,7 +51,7 @@ export default function AboutPage() {
 
       <section className="py-8 border-t border-border">
         <p className="text-center text-muted-foreground font-arabic text-sm">
-          SHK Islam — مصدر موثوق لطلاب العلم والدعاة
+          Elimam — مصدر موثوق لطلاب العلم والدعاة
         </p>
       </section>
     </main>

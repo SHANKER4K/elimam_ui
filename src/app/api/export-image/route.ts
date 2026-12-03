@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     return new NextResponse(new Uint8Array(screenshot), {
       headers: {
         "Content-Type": "image/png",
-        "Content-Disposition": `attachment; filename="shk-islam-${type}-${Date.now()}.png"`,
+        "Content-Disposition": `attachment; filename="elimam-${type}-${Date.now()}.png"`,
       },
     });
   } catch (error) {

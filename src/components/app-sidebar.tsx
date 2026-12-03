@@ -45,7 +45,7 @@ const navItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
 
   return (
     <Sidebar
@@ -59,19 +59,19 @@ export function AppSidebar() {
             <SidebarMenuButton
               asChild
               size="lg"
-              tooltip="SHK Islam"
+              tooltip="Elimam"
               className="data-[active=true]:bg-transparent data-[active=true]:text-inherit"
             >
               <Link href="/">
                 <Image
                   src={Logo}
-                  alt="SHK Islam"
+                  alt="Elimam"
                   width={28}
                   height={28}
                   className="rounded-sm shrink-0"
                 />
-                <span className="font-arabic text-base font-bold">
-                  SHK Islam
+                <span className="font-display text-base font-bold">
+                  Elimam
                 </span>
               </Link>
             </SidebarMenuButton>
@@ -127,16 +127,15 @@ export function AppSidebar() {
           <SidebarProfile />
           <SidebarMenuItem>
             <SidebarMenuButton
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              tooltip={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
+              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+              tooltip="تبديل المظهر"
               className="text-sm"
             >
-              {theme === "dark" ? (
-                <Sun className="size-4 stroke-[1.5]" />
-              ) : (
-                <Moon className="size-4 stroke-[1.5]" />
-              )}
-              <span>{theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}</span>
+              {/* Swapped by CSS: the server cannot know a "system" theme. */}
+              <Sun className="hidden size-4 stroke-[1.5] dark:block" />
+              <Moon className="size-4 stroke-[1.5] dark:hidden" />
+              <span className="hidden dark:inline">الوضع النهاري</span>
+              <span className="dark:hidden">الوضع الليلي</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>

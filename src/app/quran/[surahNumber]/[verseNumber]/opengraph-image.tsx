@@ -70,7 +70,7 @@ export default async function Image({
             color: "#999999",
           }}
         >
-          SHK Islam
+          Elimam
         </div>
       </div>
     ),

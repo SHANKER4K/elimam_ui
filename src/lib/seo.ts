@@ -4,7 +4,7 @@ export const SITE_URL =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : undefined) ||
   "https://shkislam.vercel.app";
-export const SITE_NAME = "SHK Islam";
+export const SITE_NAME = "Elimam";
 
 export function truncate(str: string, max: number): string {
   return str.length > max ? str.slice(0, max - 1) + "…" : str;
