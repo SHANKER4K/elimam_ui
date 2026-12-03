@@ -128,13 +128,13 @@ The design's editor is paragraphs plus citation cards, with plain-text paste. Th
 
 **Files:** `src/components/app-sidebar.tsx`, `src/components/sidebar-profile.tsx`, `src/app/layout.tsx`, new `src/components/command-palette.tsx`, `src/proxy.ts`, `src/app/search/vector-search.tsx`.
 
-- [ ] Keep the Quran book image as the logo and icons; do not use the prototype's arch mark.
-- [ ] Sidebar order: workspace button, search (⌘K), new chat, Quran, hadith, themes, "ملاحظاتي" list with new-note, trash, user chip. Fetch notes from `/api/notes` with TanStack Query and invalidate on create, rename and delete. Hide the list when signed out.
-- [ ] Mobile: top bar plus the drawer the shadcn `Sidebar` already provides.
-- [ ] Palette on `ui/command`: pages, notes (`/api/notes?q=`), and "search by meaning", which opens `/search?q=…`. Add `?q=` support to the search page; it has none today. References are added in Task 4.
-- [ ] Fix `proxy.ts`: the `/:path` matcher redirects `/quran`, `/hadith`, `/themes`, `/about`, `robots.txt` and `sitemap.xml` to sign-in. A public nav is broken without this.
+- [x] Keep the Quran book image as the logo and icons; do not use the prototype's arch mark.
+- [x] Sidebar order: workspace button, search (⌘K), new chat, Quran, hadith, themes, "ملاحظاتي" list with new-note, user chip. Favorites, about and the theme button sit above the user chip. The trash link waits for Task 7. Fetch notes from `/api/notes` with TanStack Query and invalidate on create, rename and delete. Hide the list when signed out.
+- [x] Mobile: top bar plus the drawer the shadcn `Sidebar` already provides.
+- [x] Palette on `ui/command`: pages, notes (`/api/notes?q=`), and "search by meaning", which opens `/search?q=…`. Add `?q=` support to the search page; it has none today. References are added in Task 4.
+- [x] Fix `proxy.ts`: the `/:path` matcher redirects `/quran`, `/hadith`, `/themes`, `/about`, `robots.txt` and `sitemap.xml` to sign-in. A public nav is broken without this.
 
-**Check:** signed out, those six URLs load; ⌘K works by keyboard only; the drawer opens and closes at 375px.
+**Check:** signed out, those six URLs load; ⌘K works by keyboard only; the drawer opens and closes at 375px. (Redirect rules are covered by `src/lib/proxy.test.ts`; keyboard and drawer behaviour were checked once in a simulated DOM. Still to look at in a real browser.)
 
 ## Task 3: Citation card and grades
 

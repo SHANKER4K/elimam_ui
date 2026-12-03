@@ -21,5 +21,16 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/settings/:path*", "/", "/:path"], // optimistic guard only; SSR ensureSessionServer is the real gate
+  // Optimistic guard only; SSR session checks are the real gate. List what needs
+  // a session: "every single-segment path" also caught /quran, robots.txt,
+  // sitemap.xml and the files in public/.
+  matcher: [
+    "/",
+    "/search",
+    "/favorites",
+    "/notes",
+    "/settings/:path*",
+    // a chat: /<session uuid>
+    "/:chat([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+  ],
 };

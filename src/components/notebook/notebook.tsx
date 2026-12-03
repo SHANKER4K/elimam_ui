@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { NotebookPen, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCreateNote, useRefreshNotes } from "./use-notes";
 
 // BlockNote touches the DOM at construction: client-only.
 export const NoteEditor = dynamic(() => import("./note-editor-impl"), {
@@ -15,19 +16,9 @@ export const NoteEditor = dynamic(() => import("./note-editor-impl"), {
 });
 
 export function NewNoteButton() {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const { create, busy } = useCreateNote();
   return (
-    <Button
-      disabled={busy}
-      onClick={async () => {
-        setBusy(true);
-        const r = await fetch("/api/notes", { method: "POST" });
-        if (r.ok) router.push(`/notes/${(await r.json()).id}`);
-        else setBusy(false);
-      }}
-      className="gap-1"
-    >
+    <Button disabled={busy} onClick={create} className="gap-1">
       <Plus className="size-4" /> ملاحظة جديدة
     </Button>
   );
@@ -35,6 +26,7 @@ export function NewNoteButton() {
 
 export function DeleteNoteButton({ noteId }: { noteId: string }) {
   const router = useRouter();
+  const refresh = useRefreshNotes();
   return (
     <Button
       variant="ghost"
@@ -43,7 +35,9 @@ export function DeleteNoteButton({ noteId }: { noteId: string }) {
       onClick={async () => {
         if (!confirm("حذف هذه الملاحظة نهائيًا؟")) return;
         const r = await fetch(`/api/notes/${noteId}`, { method: "DELETE" });
-        if (r.ok) router.push("/notes");
+        if (!r.ok) return;
+        refresh();
+        router.push("/notes");
       }}
     >
       <Trash2 className="size-4" /> حذف
