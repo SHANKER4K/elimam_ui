@@ -24,7 +24,7 @@ export const NoteEditor = dynamic(() => import("./note-editor-impl"), {
 export function NewNoteButton() {
   const { create, busy } = useCreateNote();
   return (
-    <Button disabled={busy} onClick={create}>
+    <Button disabled={busy} onClick={() => create()}>
       <Plus data-icon="inline-start" /> ملاحظة جديدة
     </Button>
   );
