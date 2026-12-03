@@ -58,7 +58,7 @@ export function ChapterCards({ bookSlug, chapters }: ChapterCardsProps) {
               </CardContent>
               {/* Bottom: progress bar */}
               <CardFooter>
-                <div className="text-xs pl-5">
+                <div className="text-xs pe-5">
                   {chapter.hadithCount - remaining}/{chapter.hadithCount}
                 </div>
                 <Progress

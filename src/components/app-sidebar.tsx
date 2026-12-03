@@ -88,7 +88,6 @@ function MyNotes({ userId }: { userId: string }) {
               </Link>
             </SidebarMenuButton>
             <SidebarMenuAction
-              className="right-auto left-1"
               onClick={create}
               disabled={busy}
               aria-label="ملاحظة جديدة"
@@ -96,13 +95,12 @@ function MyNotes({ userId }: { userId: string }) {
             >
               <Plus />
             </SidebarMenuAction>
-            <SidebarMenuSub className="translate-x-0 border-s border-l-0">
+            <SidebarMenuSub>
               {notes.map((n) => (
                 <SidebarMenuSubItem key={n.id}>
                   <SidebarMenuSubButton
                     asChild
                     isActive={pathname === `/notes/${n.id}`}
-                    className="translate-x-0"
                   >
                     <Link href={`/notes/${n.id}`}>
                       <FileText className="stroke-[1.5]" />
@@ -140,7 +138,7 @@ export function AppSidebar() {
               <Link href="/">
                 <Image src={Logo} alt="" width={28} height={28} className="shrink-0 rounded-sm" />
                 <span className="grid leading-tight">
-                  <span className="font-display text-sm font-bold">Elimam</span>
+                  <span className="text-sm font-bold">Elimam</span>
                   <span className="text-xs text-muted-foreground">مساحة بحث موثّقة</span>
                 </span>
               </Link>
@@ -217,7 +215,7 @@ export function MobileTopbar() {
   return (
     <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-3 md:hidden">
       <SidebarTrigger />
-      <Link href="/" className="flex-1 font-display text-sm font-bold">
+      <Link href="/" className="flex-1 text-sm font-bold">
         Elimam
       </Link>
       <Button variant="ghost" size="icon-sm" onClick={openCommandPalette} aria-label="بحث">

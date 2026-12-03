@@ -36,9 +36,9 @@ Each grade has a `--grade-<name>-bg` / `--grade-<name>-fg` pair: `sahih`, `hasan
 
 | Tier | Face | Utility | Use |
 |---|---|---|---|
-| Display | Noto Kufi Arabic 700 | `font-display`, every `h1` | titles |
-| Interface | Noto Sans Arabic | `font-sans`, `font-arabic` | everything else |
-| Scripture | Amiri Quran | `font-quran` | ayat; matn and athar as each screen is restyled |
+| Interface | Tajawal 400/500/700/800 | `font-sans`, `font-arabic` | everything, titles in 700 |
+| Quotes | Amiri 400/700 | `font-quote` | hadith, athar, tafsir, blockquotes |
+| Quran | Amiri Quran | `font-quran` | ayat only |
 
 - Sizes: 12, 13, 14, 16, 20, 26, 34, and 18, 22, 28 for scripture. **12px is the floor**: Arabic with tashkeel is unreadable below it.
 - Line height: 1.3 tight, 1.45 headings, 1.7 body, 2.05 scripture (`leading-scripture`).
@@ -48,7 +48,7 @@ Each grade has a `--grade-<name>-bg` / `--grade-<name>-fg` pair: `sahih`, `hasan
 
 ## Layout and shape
 
-- RTL first. Use logical properties (`ms-`, `pe-`, `start`).
+- RTL first. Use logical properties (`ms-`, `pe-`, `start`). `components.json` has `rtl: true`, so `shadcn add` writes logical classes, and `DirectionProvider` in `layout.tsx` tells Radix menus and tabs the direction. Physical `side="left"`/`"right"` on popovers is intentional.
 - Spacing: 4, 8, 12, 16, 20, 24, 32, 48.
 - Radius: 4 (`rounded-sm`), 8 (`rounded-lg`), 12 (`rounded-xl`), pill.
 - One column measure, `--measure` (780px); running prose `--prose` (68ch). Sidebar 272px.

@@ -83,7 +83,7 @@ the legacy in-repo helpers (`searchAyahs`, `searchHadiths`, `rankBySimilarity`,
 - DB pool is a `globalThis` singleton (`src/db/index.ts`) — prevents leak on HMR.
 - `strict: false` in tsconfig — `any` is pervasive and intentional.
 - `bun test` runs the suite (`src/**/*.test.ts`). No CI workflows.
-- Fonts: Noto Sans Arabic (UI), Noto Kufi Arabic (titles), Amiri Quran (Quran). All in `layout.tsx`.
+- Fonts: Tajawal (UI and titles), Amiri (quoted hadith, athar, tafsir: `font-quote`), Amiri Quran (Quran: `font-quran`). All in `layout.tsx`.
 
 ### Database ownership
 

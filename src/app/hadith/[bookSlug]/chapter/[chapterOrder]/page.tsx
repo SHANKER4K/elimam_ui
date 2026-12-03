@@ -56,12 +56,12 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
             { label: chapter.nameAr },
           ]}
         />
-        <Link href={`/hadith/${bookSlug}`}>
-          <Button variant="ghost" size="sm">
-            <ArrowRight className="ml-2 size-4" />
+        <Button asChild variant="ghost" size="sm">
+          <Link href={`/hadith/${bookSlug}`}>
+            <ArrowRight data-icon="inline-start" />
             العودة إلى {book.nameAr}
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
 
       <ChapterReader

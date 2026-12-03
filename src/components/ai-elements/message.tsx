@@ -245,7 +245,7 @@ export const MessageBranchSelector = ({
   return (
     <ButtonGroup
       className={cn(
-        "[&>*:not(:first-child)]:rounded-l-md [&>*:not(:last-child)]:rounded-r-md",
+        "[&>*:not(:first-child)]:rounded-s-md [&>*:not(:last-child)]:rounded-e-md",
         className,
       )}
       orientation="horizontal"
@@ -442,11 +442,9 @@ export const MessageResponse = memo(
           <strong className="text-primary font-extrabold">{children}</strong>
         ),
         blockquote: ({ children }) => (
-          <div className="text-lime-200">
-            <div className="rounded-sm border-r-2 border-primary pr-4 text-start">
-              {children}
-            </div>
-          </div>
+          <blockquote className="border-s-2 border-primary ps-4 font-quote text-lg leading-loose">
+            {children}
+          </blockquote>
         ),
         ...externalComponents,
       }}

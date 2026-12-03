@@ -71,7 +71,7 @@ export default async function ThemePage({ params }: ThemePageProps) {
           href="/themes"
           className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-4 font-arabic"
         >
-          <ArrowRight className="size-4 ml-1" />
+          <ArrowRight className="size-4 me-1" />
           العودة للمواضيع
         </Link>
 

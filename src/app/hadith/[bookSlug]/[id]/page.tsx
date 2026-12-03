@@ -81,12 +81,12 @@ export default async function HadithDetailPage({
             { label: `حديث رقم ${hadith.number}` },
           ]}
         />
-        <Link href={`/hadith/${bookSlug}`}>
-          <Button variant="ghost" size="sm">
-            <ArrowRight className="ml-2 size-4" />
+        <Button asChild variant="ghost" size="sm">
+          <Link href={`/hadith/${bookSlug}`}>
+            <ArrowRight data-icon="inline-start" />
             العودة إلى {hadith.bookNameAr}
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
 
       <div className="max-w-3xl mx-auto space-y-6">
@@ -121,7 +121,7 @@ export default async function HadithDetailPage({
 
             <div
               dir="rtl"
-              className="font-arabic text-lg leading-loose space-y-2"
+              className="font-quote text-xl leading-loose space-y-2"
             >
               {sanad && (
                 <p className="text-muted-foreground text-base leading-relaxed">
@@ -170,22 +170,22 @@ export default async function HadithDetailPage({
 
         <div className="flex justify-between gap-4">
           {prev ? (
-            <Link href={`/hadith/${bookSlug}/${prev.id}`}>
-              <Button variant="outline" size="sm">
-                <ArrowRight className="ml-2 size-4" />
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/hadith/${bookSlug}/${prev.id}`}>
+                <ArrowRight data-icon="inline-start" />
                 حديث {prev.number}
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           ) : (
             <div />
           )}
           {next ? (
-            <Link href={`/hadith/${bookSlug}/${next.id}`}>
-              <Button variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/hadith/${bookSlug}/${next.id}`}>
                 حديث {next.number}
-                <ArrowLeft className="mr-2 size-4" />
-              </Button>
-            </Link>
+                <ArrowLeft data-icon="inline-end" />
+              </Link>
+            </Button>
           ) : (
             <div />
           )}

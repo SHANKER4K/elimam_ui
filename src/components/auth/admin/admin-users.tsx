@@ -487,7 +487,7 @@ export function AdminUsers({
               size="icon-sm"
               variant="outline"
             >
-              <ChevronLeftIcon />
+              <ChevronLeftIcon className="rtl:rotate-180" />
             </Button>
             <Button
               aria-label={localization.nextPage}
@@ -496,7 +496,7 @@ export function AdminUsers({
               size="icon-sm"
               variant="outline"
             >
-              <ChevronRightIcon />
+              <ChevronRightIcon className="rtl:rotate-180" />
             </Button>
           </div>
         </div>
@@ -1054,7 +1054,7 @@ function UserInspector({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="h-[min(52rem,calc(100vh-2rem))] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-4xl">
-          <DialogHeader className="border-b px-6 py-5 pr-14">
+          <DialogHeader className="border-b px-6 py-5 pe-14">
             {user ? (
               <div className="flex items-center justify-between gap-4">
                 <div className="flex min-w-0 items-center gap-3">

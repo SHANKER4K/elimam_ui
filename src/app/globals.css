@@ -69,7 +69,7 @@
   --shadow-xl: 0 1px 3px rgba(0, 0, 0, 0.02), 0 8px 24px rgba(0, 0, 0, 0.04), 0 24px 56px rgba(0, 0, 0, 0.06);
   --shadow-2xl: 0 1px 3px rgba(0, 0, 0, 0.02), 0 8px 24px rgba(0, 0, 0, 0.04), 0 24px 56px rgba(0, 0, 0, 0.06);
 
-  --font-sans: var(--font-noto-sans), "Segoe UI", Tahoma, sans-serif;
+  --font-sans: var(--font-tajawal), "Segoe UI", Tahoma, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
@@ -198,7 +198,7 @@
   --shadow-2xl: var(--shadow-2xl);
 
   --font-arabic: var(--font-sans);
-  --font-display: var(--font-noto-kufi), var(--font-sans);
+  --font-quote: var(--font-amiri), serif;
   --font-quran: var(--font-amiri-quran), serif;
 
   /* Only the steps Tailwind lacks. Its own sizes stay until each page is restyled. */
@@ -217,10 +217,8 @@
   }
 }
 
-/* Titles use the Kufi face. Unlayered so it wins over the font-arabic utility
-   already on existing headings; no tracking, which breaks Arabic joining. */
+/* No tracking on titles: it breaks Arabic joining. */
 h1 {
-  font-family: var(--font-noto-kufi), var(--font-sans);
   letter-spacing: normal !important;
 }
 

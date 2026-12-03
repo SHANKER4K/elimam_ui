@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Amiri_Quran, Noto_Kufi_Arabic, Noto_Sans_Arabic } from "next/font/google";
+import { Amiri, Amiri_Quran, Tajawal } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
+import { DirectionProvider } from "@/components/ui/direction";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar, MobileTopbar } from "@/components/app-sidebar";
@@ -12,15 +13,17 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Providers } from "@/components/providers";
 
-const notoSans = Noto_Sans_Arabic({
-  variable: "--font-noto-sans",
+const tajawal = Tajawal({
+  variable: "--font-tajawal",
   subsets: ["arabic", "latin"],
+  weight: ["400", "500", "700", "800"],
 });
 
-const notoKufi = Noto_Kufi_Arabic({
-  variable: "--font-noto-kufi",
+// Hadith, athar, tafsir and other quoted text. The Quran keeps Amiri Quran.
+const amiri = Amiri({
+  variable: "--font-amiri",
   subsets: ["arabic", "latin"],
-  weight: "700",
+  weight: ["400", "700"],
 });
 
 const amiriQuran = Amiri_Quran({
@@ -94,8 +97,8 @@ export default function RootLayout({
       className={cn(
         "h-full",
         "antialiased",
-        notoSans.variable,
-        notoKufi.variable,
+        tajawal.variable,
+        amiri.variable,
         amiriQuran.variable,
         "font-sans",
       )}
@@ -115,6 +118,7 @@ export default function RootLayout({
             }),
           }}
         />
+        <DirectionProvider dir="rtl">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <Providers>
             <ReadingProgressProvider>
@@ -135,6 +139,7 @@ export default function RootLayout({
             </ReadingProgressProvider>
           </Providers>
         </ThemeProvider>
+        </DirectionProvider>
       </body>
     </html>
   );

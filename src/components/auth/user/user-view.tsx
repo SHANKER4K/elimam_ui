@@ -49,7 +49,7 @@ export function UserView({
       <div className={cn("flex items-center gap-2 min-w-0", className)}>
         <UserAvatar isPending />
 
-        <div className="grid flex-1 gap-1 text-left text-sm">
+        <div className="grid flex-1 gap-1 text-start text-sm">
           <Skeleton className="h-4 w-24" />
 
           {!hideSubtitle && <Skeleton className="h-3 w-32" />}
@@ -62,7 +62,7 @@ export function UserView({
     <div className={cn("flex items-center gap-2 min-w-0", className)}>
       <UserAvatar user={resolvedUser as User | undefined} />
 
-      <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+      <div className="grid min-w-0 flex-1 text-start text-sm leading-tight">
         <span className="truncate font-medium text-foreground">
           {(resolvedUser as { displayUsername?: string } | null)?.displayUsername ||
             resolvedUser?.name ||

@@ -26,6 +26,28 @@ export type ChatMessage =
     }
   | { type: "message"; role: "user" | "assistant"; id?: string; content: string };
 
+export type ChatStep = Extract<ChatMessage, { type: "tool" | "thinking" }>;
+export type ChatItem = Extract<ChatMessage, { type: "message" }> | ChatStep[];
+
+/** Consecutive tool/thinking messages become one block of steps. */
+export function groupSteps(messages: ChatMessage[]): ChatItem[] {
+  const out: ChatItem[] = [];
+  for (const m of messages) {
+    const last = out[out.length - 1];
+    if (m.type === "message") {
+      // an empty answer (often opened before tool calls) is hidden and must not split a block
+      if (m.role === "user" || m.content.trim()) out.push(m);
+    } else if (Array.isArray(last)) last.push(m);
+    else out.push([m]);
+  }
+  return out;
+}
+
+/** What a closed, still-working block shows: the latest running step, else the latest. */
+export const currentStep = (steps: ChatStep[]): ChatStep =>
+  [...steps].reverse().find((s) => s.status === "running" || s.status === "streaming") ??
+  steps[steps.length - 1];
+
 export const errorMessage = (detail?: string): ChatMessage => ({
   type: "message",
   role: "assistant",

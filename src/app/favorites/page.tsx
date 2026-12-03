@@ -55,16 +55,16 @@ export default function FavoritesPage() {
             <h3 className="font-arabic text-xl font-bold mb-2">لم تضف أي شيء بعد</h3>
             <p className="text-sm mt-1">اضغط على أيقونة القلب بجانب أي آية أو حديث لإضافته</p>
             <div className="flex justify-center gap-3 mt-6">
-              <Link href="/quran">
-                <Button className="rounded-lg bg-primary text-primary-foreground hover:brightness-110 active:scale-[0.98] transition-all duration-150" size="sm">
-                  <BookOpen className="size-4 ml-1 stroke-[1.5]" /> تصفح القرآن
-                </Button>
-              </Link>
-              <Link href="/hadith">
-                <Button variant="outline" className="rounded-lg border border-input hover:bg-secondary transition-colors duration-150" size="sm">
-                  <MessageCircle className="size-4 ml-1 stroke-[1.5]" /> تصفح الأحاديث
-                </Button>
-              </Link>
+              <Button asChild className="rounded-lg bg-primary text-primary-foreground hover:brightness-110 active:scale-[0.98] transition-all duration-150" size="sm">
+                <Link href="/quran">
+                  <BookOpen data-icon="inline-start" className="stroke-[1.5]" /> تصفح القرآن
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="rounded-lg border border-input hover:bg-secondary transition-colors duration-150" size="sm">
+                <Link href="/hadith">
+                  <MessageCircle data-icon="inline-start" className="stroke-[1.5]" /> تصفح الأحاديث
+                </Link>
+              </Button>
             </div>
           </div>
         )}
@@ -140,7 +140,7 @@ export default function FavoritesPage() {
                             href={`/hadith/${item.bookSlug}/${item.hadithId}`}
                             className="flex-1 min-w-0"
                           >
-                            <div className="font-arabic leading-relaxed text-foreground text-sm line-clamp-2">
+                            <div className="font-quote leading-relaxed text-foreground text-base line-clamp-2">
                               {item.text}
                             </div>
                             <div className="flex items-center gap-2 mt-1">

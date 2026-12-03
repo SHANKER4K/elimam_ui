@@ -62,12 +62,12 @@ export function VerseDetailActions({
       {textEn && (
         <Button variant="ghost" size="sm" onClick={handleCopyEn}>
           {copiedEn ? <Check className="size-4" /> : <Copy className="size-4" />}
-          <span className="mr-1">English</span>
+          English
         </Button>
       )}
       <Button variant="ghost" size="sm" onClick={handleCopyAll}>
         {copiedAll ? <Check className="size-4" /> : <Copy className="size-4" />}
-        <span className="mr-1">الكل</span>
+        الكل
       </Button>
       <ExportModal
         text={citationAr}

@@ -49,12 +49,12 @@ export default async function HadithBookPage({
             { label: book.nameAr },
           ]}
         />
-        <Link href="/hadith">
-          <Button variant="ghost" size="sm">
-            <ArrowRight className="ml-2 size-4" />
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/hadith">
+            <ArrowRight data-icon="inline-start" />
             العودة إلى الكتب
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
 
       <div className="text-center mb-8">
