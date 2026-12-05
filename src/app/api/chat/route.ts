@@ -31,7 +31,7 @@ export async function POST(req: Request) {
 
   // ponytail: relays the backend's AG-UI event stream verbatim; the relay
   // needs no event awareness. Route per SHANKER4K/elimam#20.
-  const url = process.env.NEXT_PUBLIC_API_URL;
+  const url = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL;
   const backend = await fetch(url + "/chat/agui", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...identity },
