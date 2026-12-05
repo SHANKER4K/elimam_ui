@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { ChatStatus } from "ai";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -50,7 +57,11 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import { Message, MessageContent, MessageFooter } from "@/components/ui/message";
+import {
+  Message,
+  MessageContent,
+  MessageFooter,
+} from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -175,7 +186,9 @@ function Steps({ steps, active }: { steps: ChatStep[]; active: boolean }) {
               <ThinkingLine msg={current} />
             )
           ) : (
-            <TraceLine status={active ? "running" : failed ? "error" : undefined}>
+            <TraceLine
+              status={active ? "running" : failed ? "error" : undefined}
+            >
               <TraceIcon>
                 <ListChecks />
               </TraceIcon>
@@ -235,7 +248,6 @@ export default function HomePage({
   // ponytail: external-system sync (FastAPI history fetch).
   useEffect(() => {
     if (!sessionId) return;
-
 
     fetchHistory(sessionId)
       .then((rows) => {
@@ -308,7 +320,9 @@ export default function HomePage({
     const agent = new HttpAgent({
       url: "/api/chat",
       threadId: sessionIdRef.current,
-      initialMessages: [{ id: crypto.randomUUID(), role: "user", content: text }],
+      initialMessages: [
+        { id: crypto.randomUUID(), role: "user", content: text },
+      ],
     });
     agentRef.current = agent;
     try {
@@ -372,9 +386,8 @@ export default function HomePage({
         connectionId: selectedConnection.id,
         providerName: selectedConnection.name,
         docsUrl:
-          myProviders?.catalog.find(
-            (c) => c.slug === selectedConnection.slug,
-          )?.docsUrl ?? null,
+          myProviders?.catalog.find((c) => c.slug === selectedConnection.slug)
+            ?.docsUrl ?? null,
       });
       return;
     }
@@ -410,7 +423,11 @@ export default function HomePage({
       const msg = item;
       const isUser = msg.role === "user";
       return (
-        <MessageScrollerItem key={i} messageId={String(i)} scrollAnchor={isUser}>
+        <MessageScrollerItem
+          key={i}
+          messageId={String(i)}
+          scrollAnchor={isUser}
+        >
           <Message align={isUser ? "end" : "start"}>
             <MessageContent>
               {isUser ? (
@@ -422,7 +439,7 @@ export default function HomePage({
                 </Bubble>
               ) : (
                 <>
-                  <div className="max-w-[70ch] leading-relaxed">
+                  <div className="max-w-xl leading-relaxed">
                     <MessageResponse>{msg.content}</MessageResponse>
                   </div>
                   <MessageFooter className="justify-end px-0 transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover/message:opacity-100">
@@ -466,8 +483,7 @@ export default function HomePage({
                   ما الذي تريد أن تتعلمه؟
                 </h1>
                 <p className="text-muted-foreground text-sm max-w-xs leading-relaxed">
-                  اسأل عن آية أو حديث أو مسألة، وسأجيبك بمصادر من القرآن
-                  والسنة
+                  اسأل عن آية أو حديث أو مسألة، وسأجيبك بمصادر من القرآن والسنة
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2 w-full max-w-lg">
@@ -513,7 +529,12 @@ export default function HomePage({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                  if (
+                    e.key !== "Enter" ||
+                    e.shiftKey ||
+                    e.nativeEvent.isComposing
+                  )
+                    return;
                   e.preventDefault();
                   e.currentTarget.form?.requestSubmit();
                 }}
@@ -612,7 +633,10 @@ export default function HomePage({
                     </InputGroupButton>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" side="top">
-                    <DropdownMenuRadioGroup value={variant} onValueChange={setVariant}>
+                    <DropdownMenuRadioGroup
+                      value={variant}
+                      onValueChange={setVariant}
+                    >
                       {(selectedModel?.variants ?? ["low"]).map((v) => (
                         <DropdownMenuRadioItem key={v} value={v}>
                           {variantLabel(v)}
@@ -662,7 +686,9 @@ export default function HomePage({
           open={gate.open}
           onOpenChange={(o) => setGate((g) => ({ ...g, open: o }))}
           onSaved={() => {
-            listMyProviders().then(setMyProviders).catch(() => {});
+            listMyProviders()
+              .then(setMyProviders)
+              .catch(() => {});
             setGate((g) => ({ ...g, open: false }));
             if (pendingTextRef.current) {
               const text = pendingTextRef.current;
