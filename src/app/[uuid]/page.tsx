@@ -16,9 +16,5 @@ export default async function Page({
   if (!UUID_RE.test(uuid)) notFound();
   const session = await auth.api.getSession({ headers: await headers() });
   const models = session ? await loadChatModels(session.user.id) : [];
-  return (
-    <main>
-      <HomePage models={models} sessionId={uuid} />
-    </main>
-  );
+  return <HomePage models={models} />;
 }

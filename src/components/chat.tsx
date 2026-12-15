@@ -9,12 +9,12 @@ import {
   type ReactNode,
 } from "react";
 import type { ChatStatus } from "ai";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { useAuth, useSession } from "@better-auth-ui/react";
 import type { AppAuthClient } from "@/lib/auth-client";
-import { fetchHistory } from "@/lib/chat-history";
+import { fetchHistory, sessionFromPath } from "@/lib/chat-history";
 import { HttpAgent, EventType } from "@ag-ui/client";
 import {
   applyEvent,
@@ -208,14 +208,12 @@ function Steps({ steps, active }: { steps: ChatStep[]; active: boolean }) {
   );
 }
 
-export default function HomePage({
-  models,
-  sessionId,
-}: {
-  models: ChatModel[];
-  sessionId?: string;
-}) {
+export default function HomePage({ models }: { models: ChatModel[] }) {
   const router = useRouter();
+  // The chat shown is the one in the URL (`/` = new chat, `/<uuid>` = that
+  // session). pushState updates usePathname too, so this also sees our own
+  // first-send URL change, Back/Forward and links to `/`.
+  const urlSessionId = sessionFromPath(usePathname());
   const { authClient } = useAuth<AppAuthClient>();
   const { data: session } = useSession(authClient);
   const userId = session?.user?.id;
@@ -230,10 +228,9 @@ export default function HomePage({
   );
   const [modelSelectorOpen, setModelSelectorOpen] = useState(false);
 
-  // ponytail: URL is the source of truth (option A, ChatGPT-style). The
-  // ref mirrors it; on `/` the ref is empty until first submit, on `/[uuid]`
-  // it starts with the URL value. New conversation = router.push("/").
-  const sessionIdRef = useRef<string | null>(sessionId ?? null);
+  // The session whose messages are on screen; null = blank new chat. It is
+  // set before our own first-send pushState, so that URL change is a no-op.
+  const sessionIdRef = useRef<string | null>(null);
   const pendingTextRef = useRef<string | null>(null);
   const agentRef = useRef<HttpAgent | null>(null);
   const [myProviders, setMyProviders] = useState<MyProviders | null>(null);
@@ -244,24 +241,38 @@ export default function HomePage({
     docsUrl: string | null;
   }>({ open: false, connectionId: "", providerName: "", docsUrl: null });
 
-  // Hydrate message history when landing directly on /[uuid].
-  // ponytail: external-system sync (FastAPI history fetch).
+  // Follow the URL: when it names another chat than the one on screen (new
+  // chat link, Back/Forward, another session), stop the running answer,
+  // clear the screen and load that session's history.
   useEffect(() => {
-    if (!sessionId) return;
-
-    fetchHistory(sessionId)
+    if (urlSessionId === sessionIdRef.current) return;
+    agentRef.current?.abortRun();
+    agentRef.current = null;
+    pendingTextRef.current = null;
+    sessionIdRef.current = urlSessionId;
+    setMessages([]);
+    setInput("");
+    setStatus("ready");
+    if (!urlSessionId) return;
+    fetchHistory(urlSessionId)
       .then((rows) => {
-        const hydrated: ChatMessage[] = rows
-          .filter((r) => r.content !== null && r.role !== "system")
-          .map((r) => ({
-            type: "message" as const,
-            role: r.role as "user" | "assistant",
-            content: r.content ?? "",
-          }));
-        setMessages(hydrated);
+        // a slow answer for a chat we already left must not land here
+        if (sessionIdRef.current !== urlSessionId) return;
+        setMessages(
+          rows
+            .filter((r) => r.content !== null && r.role !== "system")
+            .map((r) => ({
+              type: "message" as const,
+              role: r.role as "user" | "assistant",
+              content: r.content ?? "",
+            })),
+        );
       })
       .catch(() => {});
-  }, [sessionId]);
+  }, [urlSessionId]);
+
+  // Leaving the chat page stops the answer instead of streaming into nothing.
+  useEffect(() => () => agentRef.current?.abortRun(), []);
 
   const selectedModel = models.find((m) => m.id === modelId) ?? models[0];
 
@@ -298,9 +309,13 @@ export default function HomePage({
     [models],
   );
 
-  // URL-only navigation: no RSC round-trip, no remount, state survives.
-  function navigateToSession(id: string) {
-    window.history.pushState(null, "", `/${id}`);
+  // First send from `/`: make the session id and show it in the URL. URL-only
+  // navigation (no RSC round-trip, no remount) so the stream survives; the
+  // ref is set first so the URL effect above sees no change.
+  function startSession() {
+    if (sessionIdRef.current) return;
+    sessionIdRef.current = crypto.randomUUID();
+    window.history.pushState(null, "", `/${sessionIdRef.current}`);
   }
 
   // ponytail: extracted so handleSubmit can re-fire it after the user
@@ -310,11 +325,7 @@ export default function HomePage({
       setStatus("error");
       return;
     }
-    // Lazy-create the session id on first send from `/`.
-    if (!sessionIdRef.current) {
-      sessionIdRef.current = crypto.randomUUID();
-      navigateToSession(sessionIdRef.current); // was router.push(...)
-    }
+    startSession();
     // One agent per run: history stays server-authoritative (fetchHistory),
     // so only the new user message is sent; threadId is the session UUID.
     const agent = new HttpAgent({
@@ -361,13 +372,16 @@ export default function HomePage({
       );
       setMessages((prev) => [...prev, errorMessage(detail)]);
     } finally {
-      // User stop: keep the partial answer, close anything left mid-stream.
-      if (agent.abortController.signal.aborted) {
-        const now = performance.now();
-        setMessages((prev) => settleAborted(prev, now));
+      // Not current = aborted by a chat switch, whose screen is already reset.
+      if (agentRef.current === agent) {
+        // User stop: keep the partial answer, close anything left mid-stream.
+        if (agent.abortController.signal.aborted) {
+          const now = performance.now();
+          setMessages((prev) => settleAborted(prev, now));
+        }
+        agentRef.current = null;
+        setStatus("ready");
       }
-      agentRef.current = null;
-      setStatus("ready");
     }
   }
 
@@ -390,17 +404,6 @@ export default function HomePage({
             ?.docsUrl ?? null,
       });
       return;
-    }
-
-    // First send from `/` (no URL sessionId) — lazy-generate, push the
-    // URL so reload/share works, then send. The push is async; runStream
-    // already pulls sessionIdRef.current so the order is fine.
-    const isFresh = !sessionIdRef.current;
-    if (isFresh) {
-      sessionIdRef.current = crypto.randomUUID();
-      navigateToSession(sessionIdRef.current); // was router.push(...)
-
-      // router.push(`/${sessionIdRef.current}`);
     }
 
     setMessages((prev) => [
@@ -464,7 +467,7 @@ export default function HomePage({
         {messages.length === 0 ? (
           <div className="flex-1 overflow-y-auto px-4">
             <div className="flex flex-col items-center justify-center flex-1 py-24 text-center gap-8">
-              {sessionId && (
+              {urlSessionId && (
                 <Link
                   href="/"
                   className="text-xs text-muted-foreground hover:text-foreground"
@@ -693,10 +696,6 @@ export default function HomePage({
             if (pendingTextRef.current) {
               const text = pendingTextRef.current;
               pendingTextRef.current = null;
-              if (!sessionIdRef.current) {
-                sessionIdRef.current = crypto.randomUUID();
-                router.push(`/${sessionIdRef.current}`);
-              }
               setMessages((prev) => [
                 ...prev,
                 { type: "message", role: "user", content: text },
