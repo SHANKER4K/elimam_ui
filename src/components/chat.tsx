@@ -86,7 +86,7 @@ import {
 import { ArrowUp, Brain, ChevronDown, ListChecks, Square } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { formatToolDuration } from "@/lib/format";
-import { citationsToPlainText } from "@/lib/citation";
+import { citationsToPlainText, joinCitationLines } from "@/lib/citation";
 
 export type ChatModel = {
   chef: string;
@@ -443,7 +443,7 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
               ) : (
                 <>
                   <div className="max-w-xl leading-relaxed">
-                    <MessageResponse>{msg.content}</MessageResponse>
+                    <MessageResponse>{joinCitationLines(msg.content)}</MessageResponse>
                   </div>
                   <MessageFooter className="justify-end px-0 transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover/message:opacity-100">
                     <CopyButton
