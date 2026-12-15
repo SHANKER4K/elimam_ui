@@ -37,3 +37,12 @@ test("a chat tag and a note block describe the same source", () => {
   const tafsir = describeCitation("tafsir", "saadi:2:255", { surah: "البقرة" });
   expect([tafsir.source, tafsir.href]).toEqual(["تفسير السعدي · البقرة: 255", "/quran/2/255"]);
 });
+
+test("describeCitation drops the sanitizer's user-content- prefix", () => {
+  expect(describeCitation("book", "user-content-17:20878:0@15560", {}).ref).toBe(
+    describeCitation("book", "17:20878:0@15560", {}).ref,
+  );
+  expect(describeCitation("hadith", "user-content-bukhari:1.0", {})).toEqual(
+    describeCitation("hadith", "bukhari:1.0", {}),
+  );
+});

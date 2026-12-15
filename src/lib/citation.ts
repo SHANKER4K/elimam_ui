@@ -136,7 +136,9 @@ export type CitationAttrs = {
 const KIND_ALIAS: Record<string, string> = { books: "book", athar: "sunnah" };
 
 /** What a citation card shows besides the quote and grade. */
-export function describeCitation(kind: string, id: string | undefined, a: CitationAttrs) {
+export function describeCitation(kind: string, rawId: string | undefined, a: CitationAttrs) {
+  // The chat's HTML sanitizer prefixes every `id` attribute against DOM clobbering.
+  const id = rawId?.replace(/^user-content-/, "");
   const ref = id ? noteRef(KIND_ALIAS[kind] ?? kind, id) : "";
   let parts: (string | false | undefined)[] = [a.book_name, a.category_name];
   let href: string | null = null;
