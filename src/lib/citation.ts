@@ -56,6 +56,13 @@ export const TAFSIR_BOOK_NAMES: Record<string, string> = {
 const CITATION_TAG_RE =
   /<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([\s\S]*?)<\/\1>/g;
 
+/** Answers saved before the backend dropped blank lines from card text can
+ * hold one inside a tag, which ends the markdown HTML block and splits the
+ * card: the rest of the quote falls out as plain text. */
+export function joinCitationLines(content: string): string {
+  return content.replace(CITATION_TAG_RE, (tag) => tag.replace(/\n\s*\n/g, "\n"));
+}
+
 function readAttr(attrs: string, name: string): string | null {
   const m = attrs.match(new RegExp(`${name}="([^"]*)"`));
   return m ? m[1] : null;

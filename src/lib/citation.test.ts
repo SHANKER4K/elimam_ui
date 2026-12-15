@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { citationsToPlainText, describeCitation, HADITH_BOOK_NAMES } from "./citation";
+import { citationsToPlainText, describeCitation, HADITH_BOOK_NAMES, joinCitationLines } from "./citation";
 
 test("citationsToPlainText strips citation tags into clean Arabic quotes", () => {
   const input =
@@ -45,4 +45,9 @@ test("describeCitation drops the sanitizer's user-content- prefix", () => {
   expect(describeCitation("hadith", "user-content-bukhari:1.0", {})).toEqual(
     describeCitation("hadith", "bukhari:1.0", {}),
   );
+});
+
+test("joinCitationLines keeps a citation in one block, leaves prose paragraphs", () => {
+  const msg = 'أول\n\n<athar id="9:642:51">كان\n\nمالك إماما</athar>\n\nآخر';
+  expect(joinCitationLines(msg)).toBe('أول\n\n<athar id="9:642:51">كان\nمالك إماما</athar>\n\nآخر');
 });
