@@ -37,7 +37,7 @@ export function CitationPicker({
         const r = await fetch("/api/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ method: "sparse", collection, query_text: query, top_k: 8 }),
+          body: JSON.stringify({ method: "sparse", collection, query_text: query, top_k: 8, rerank: false }),
           signal: ctl.signal,
         });
         const data = await r.json();
@@ -65,7 +65,7 @@ export function CitationPicker({
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="ابحث بالمعنى أو بالنص…"
+          placeholder="ابحث بالنص…"
           aria-label="البحث عن مصدر"
         />
         <div className="max-h-[50vh] space-y-2 overflow-y-auto" aria-live="polite">
