@@ -36,6 +36,7 @@ import {
   NotebookPen,
   Plus,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import Logo from "@/assets/logo.png";
 import { SidebarProfile } from "@/components/sidebar-profile";
 import { openCommandPalette } from "@/components/command-palette";
@@ -61,7 +62,7 @@ function NavItem({ href, label, icon: Icon }: (typeof navItems)[number]) {
   const active = pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={label}>
+      <SidebarMenuButton asChild isActive={active}>
         <Link href={href} aria-current={active ? "page" : undefined}>
           <Icon className="size-4 stroke-[1.5]" />
           <span>{label}</span>
@@ -79,7 +80,7 @@ function MyNotes({ onOpen }: { onOpen: () => void }) {
       <SidebarGroupContent>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={onOpen} isActive={pathname.startsWith("/notes")} tooltip="ملاحظاتي">
+            <SidebarMenuButton onClick={onOpen} isActive={pathname.startsWith("/notes")}>
               <NotebookPen className="size-4 stroke-[1.5]" />
               <span>ملاحظاتي</span>
             </SidebarMenuButton>
@@ -98,10 +99,42 @@ function MyNotes({ onOpen }: { onOpen: () => void }) {
   );
 }
 
+// While one of these is up, the pointer is expected to be away from the peeking sidebar.
+const HOLDS_PEEK =
+  "[role=menu], [role=dialog], [role=alertdialog], [data-slot=sidebar-container] input:focus";
+
+/** Hovering the button shows the closed sidebar over the page until the pointer leaves both. */
+function usePeek(pinned: boolean) {
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (!peek || pinned) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = undefined;
+    };
+    const onPointer = (e: PointerEvent) => {
+      const inside = (e.target as Element).closest("[data-slot=sidebar-container], [data-sidebar-toggle]");
+      if (inside || document.querySelector(HOLDS_PEEK)) cancel();
+      else timer ??= setTimeout(() => setPeek(false), 150);
+    };
+    const root = document.documentElement;
+    root.addEventListener("pointermove", onPointer);
+    root.addEventListener("pointerleave", onPointer);
+    return () => {
+      cancel();
+      root.removeEventListener("pointermove", onPointer);
+      root.removeEventListener("pointerleave", onPointer);
+    };
+  }, [peek, pinned]);
+  return [peek && !pinned, setPeek] as const;
+}
+
 export function AppSidebar() {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
-  const { setOpen, setOpenMobile, state, isMobile } = useSidebar();
+  const { open, setOpenMobile } = useSidebar();
+  const [peek, setPeek] = usePeek(open);
   // The notes explorer is drawn over the sidebar; it starts open on note pages.
   const [explorer, setExplorer] = useState(() => pathname.startsWith("/notes"));
   const { authClient } = useAuth<AppAuthClient>();
@@ -113,11 +146,25 @@ export function AppSidebar() {
   }, [pathname, setOpenMobile]);
 
   return (
-    <Sidebar side="right" collapsible="icon">
+    <>
+    <SidebarTrigger
+      data-sidebar-toggle=""
+      aria-label="الشريط الجانبي"
+      aria-expanded={open}
+      className="fixed start-2 top-2 z-40 hidden md:inline-flex"
+      onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(true)}
+      onClick={() => setPeek(false)}
+    />
+    <Sidebar
+      side="right"
+      inert={!open && !peek}
+      className={cn("z-30", peek && "shadow-lg group-data-[collapsible=offcanvas]:right-0!")}
+    >
       <SidebarHeader>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild size="lg" tooltip="Elimam">
+          {/* room for the button above */}
+          <SidebarMenuItem className="md:ps-10">
+            <SidebarMenuButton asChild size="lg">
               <Link href="/">
                 <Image src={Logo} alt="" width={28} height={28} className="shrink-0 rounded-sm" />
                 <span className="grid leading-tight">
@@ -130,17 +177,17 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               variant="outline"
-              tooltip="بحث"
               className="bg-background text-muted-foreground"
               onClick={() => {
                 setOpenMobile(false);
+                setPeek(false);
                 openCommandPalette();
               }}
               aria-keyshortcuts="Control+K Meta+K"
             >
               <Search className="size-4 stroke-[1.5]" />
               <span className="flex-1 text-start">بحث في كل شيء…</span>
-              <kbd className="rounded border px-1 font-mono text-xs group-data-[collapsible=icon]:hidden" dir="ltr">
+              <kbd className="rounded border px-1 font-mono text-xs" dir="ltr">
                 ⌘K
               </kbd>
             </SidebarMenuButton>
@@ -161,17 +208,12 @@ export function AppSidebar() {
         {session?.user && (
           <>
             <SidebarSeparator />
-            <MyNotes
-              onOpen={() => {
-                setOpen(true);
-                setExplorer(true);
-              }}
-            />
+            <MyNotes onOpen={() => setExplorer(true)} />
           </>
         )}
       </SidebarContent>
 
-      {explorer && session?.user && (isMobile || state === "expanded") && (
+      {explorer && session?.user && (
         <NotesExplorer userId={session.user.id} onClose={() => setExplorer(false)} />
       )}
 
@@ -183,7 +225,6 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              tooltip="تبديل المظهر"
             >
               {/* Swapped by CSS: the server cannot know a "system" theme. */}
               <Sun className="hidden size-4 stroke-[1.5] dark:block" />
@@ -192,13 +233,11 @@ export function AppSidebar() {
               <span className="dark:hidden">الوضع الليلي</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarTrigger className="w-full justify-start gap-2 text-sm [&_svg]:size-4" />
-          </SidebarMenuItem>
           <SidebarProfile />
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
+    </>
   );
 }
 

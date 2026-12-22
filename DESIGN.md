@@ -52,6 +52,7 @@ Each grade has a `--grade-<name>-bg` / `--grade-<name>-fg` pair: `sahih`, `hasan
 - Spacing: 4, 8, 12, 16, 20, 24, 32, 48.
 - Radius: 4 (`rounded-sm`), 8 (`rounded-lg`), 12 (`rounded-xl`), pill.
 - One column measure, `--measure` (780px); running prose `--prose` (68ch). Sidebar 272px.
+- The sidebar starts closed. Hovering its button shows it over the page; clicking pins it beside the page.
 - Below 768px the sidebar is a drawer behind a 48px top bar.
 - Elevation is faint. A border usually does the job.
 

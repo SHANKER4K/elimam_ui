@@ -32,7 +32,7 @@ export function SidebarProfile() {
   if (!user) {
     return (
       <SidebarMenuItem>
-        <SidebarMenuButton asChild tooltip="تسجيل الدخول" className="text-sm">
+        <SidebarMenuButton asChild className="text-sm">
           <Link href="/auth/sign-in">
             <UserRound className="size-4 stroke-[1.5]" />
             <span>تسجيل الدخول</span>
@@ -48,7 +48,6 @@ export function SidebarProfile() {
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton
             size="lg"
-            tooltip={user.name || user.email || "حسابي"}
             className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
           >
             <UserAvatar />

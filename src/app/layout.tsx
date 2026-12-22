@@ -124,10 +124,11 @@ export default function RootLayout({
             <ReadingProgressProvider>
               <FavoritesProvider>
                 {/* 17rem = the design's 272px sidebar */}
-                <SidebarProvider style={{ "--sidebar-width": "17rem" } as React.CSSProperties}>
+                <SidebarProvider defaultOpen={false} style={{ "--sidebar-width": "17rem" } as React.CSSProperties}>
                   <TooltipProvider>
                     <AppSidebar />
-                    <SidebarInset>
+                    {/* closed: keep page content clear of the floating sidebar button */}
+                    <SidebarInset className="transition-[padding] duration-200 ease-linear md:peer-data-[state=collapsed]:ps-12">
                       <MobileTopbar />
                       {children}
                     </SidebarInset>

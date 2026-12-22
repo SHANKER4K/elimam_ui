@@ -377,7 +377,7 @@ export function NotesExplorer({ userId, onClose }: { userId: string; onClose: ()
       aria-label="مستكشف الملاحظات"
       role="region"
     >
-      <div className="flex items-center gap-1 px-2 pt-3 pb-1">
+      <div className="flex items-center gap-1 px-2 pt-2 pb-1 md:ps-12">
         <ToolButton icon={ArrowRight} label="رجوع" onClick={onClose} />
         <Link href="/notes" className="flex-1 truncate rounded-md px-1 text-sm font-bold hover:text-sidebar-primary">
           ملاحظاتي
