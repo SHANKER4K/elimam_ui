@@ -23,11 +23,8 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import {
-  BookOpen,
-  BookMarked,
   Library,
   Search,
-  TextSearch,
   Heart,
   Info,
   Moon,
@@ -46,10 +43,7 @@ import type { AppAuthClient } from "@/lib/auth-client";
 
 const navItems = [
   { href: "/", label: "محادثة جديدة", icon: MessageSquare },
-  { href: "/quran", label: "القرآن", icon: BookOpen },
-  { href: "/hadith", label: "الحديث", icon: BookMarked },
   { href: "/themes", label: "المواضيع", icon: Library },
-  { href: "/search", label: "البحث المتقدم", icon: TextSearch },
 ];
 
 const secondaryItems = [
@@ -168,8 +162,8 @@ export function AppSidebar() {
               <Link href="/">
                 <Image src={Logo} alt="" width={28} height={28} className="shrink-0 rounded-sm" />
                 <span className="grid leading-tight">
-                  <span className="text-sm font-bold">Elimam</span>
-                  <span className="text-xs text-muted-foreground">مساحة بحث موثّقة</span>
+                  <span className="text-sm font-medium">الإمام</span>
+                  <span className="text-[13px] text-muted-foreground">مساحة بحث موثّقة</span>
                 </span>
               </Link>
             </SidebarMenuButton>
@@ -186,7 +180,7 @@ export function AppSidebar() {
               aria-keyshortcuts="Control+K Meta+K"
             >
               <Search className="size-4 stroke-[1.5]" />
-              <span className="flex-1 text-start">بحث في كل شيء…</span>
+              <span className="flex-1 text-start">بحث وأوامر</span>
               <kbd className="rounded border px-1 font-mono text-xs" dir="ltr">
                 ⌘K
               </kbd>
@@ -246,8 +240,8 @@ export function MobileTopbar() {
   return (
     <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-3 md:hidden">
       <SidebarTrigger />
-      <Link href="/" className="flex-1 text-sm font-bold">
-        Elimam
+      <Link href="/" className="flex-1 text-sm font-medium">
+        الإمام
       </Link>
       <Button variant="ghost" size="icon-sm" onClick={openCommandPalette} aria-label="بحث">
         <Search className="size-4 stroke-[1.5]" />

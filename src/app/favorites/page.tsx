@@ -43,7 +43,7 @@ export default function FavoritesPage() {
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         <div className="flex items-center gap-3 mb-8">
           <Heart className="size-6 text-primary fill-primary" />
-          <h1 className="font-arabic text-3xl font-bold">المفضلة</h1>
+          <h1 className="text-[2rem] leading-tight font-bold">المفضلة</h1>
           <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs">
             {favorites.length}
           </span>
@@ -52,17 +52,12 @@ export default function FavoritesPage() {
         {favorites.length === 0 && (
           <div className="text-center py-24 text-muted-foreground">
             <Heart className="size-16 mx-auto mb-4 text-muted-foreground/20" />
-            <h3 className="font-arabic text-xl font-bold mb-2">لم تضف أي شيء بعد</h3>
+            <h2 className="text-xl font-bold mb-2">لم تضف أي شيء بعد</h2>
             <p className="text-sm mt-1">اضغط على أيقونة القلب بجانب أي آية أو حديث لإضافته</p>
             <div className="flex justify-center gap-3 mt-6">
-              <Button asChild className="rounded-lg bg-primary text-primary-foreground hover:brightness-110 active:scale-[0.98] transition-all duration-150" size="sm">
-                <Link href="/quran">
-                  <BookOpen data-icon="inline-start" className="stroke-[1.5]" /> تصفح القرآن
-                </Link>
-              </Button>
-              <Button asChild variant="outline" className="rounded-lg border border-input hover:bg-secondary transition-colors duration-150" size="sm">
-                <Link href="/hadith">
-                  <MessageCircle data-icon="inline-start" className="stroke-[1.5]" /> تصفح الأحاديث
+              <Button asChild size="sm">
+                <Link href="/">
+                  <MessageCircle data-icon="inline-start" /> ابدأ محادثة
                 </Link>
               </Button>
             </div>
@@ -79,7 +74,7 @@ export default function FavoritesPage() {
               <div key={surahName} className="mb-6">
                 <div className="sticky top-0 bg-background py-2 z-10 border-b border-border mb-3">
                   <Link href={`/quran/${group.surahNumber}`}>
-                    <h3 className="font-arabic text-lg font-semibold text-primary hover:underline">
+                    <h3 className="text-xl font-bold text-primary hover:underline">
                       {surahName}
                     </h3>
                   </Link>
@@ -93,7 +88,7 @@ export default function FavoritesPage() {
                       >
                         <div className="font-quran leading-loose text-foreground text-lg">
                           {item.textUthmani}
-                          <span className="inline-flex items-center justify-center size-6 rounded-full bg-muted text-foreground text-xs font-arabic font-semibold mx-1 align-middle">
+                          <span className="inline-flex items-center justify-center size-6 rounded-full bg-muted text-foreground text-xs font-medium mx-1 align-middle">
                             {item.verseNumber}
                           </span>
                         </div>
@@ -101,9 +96,11 @@ export default function FavoritesPage() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        aria-label="إزالة من المفضلة"
+                        className="text-muted-foreground hover:text-destructive"
                         onClick={() => removeFavorite(item.id)}
                       >
-                        <Trash2 className="size-4 text-muted-foreground hover:text-red-500" />
+                        <Trash2 />
                       </Button>
                     </div>
                   ))}
@@ -123,7 +120,7 @@ export default function FavoritesPage() {
               <div key={bookName} className="mb-6">
                 <div className="sticky top-0 bg-background py-2 z-10 border-b border-border mb-3">
                   <Link href={`/hadith/${group.bookSlug}`}>
-                    <h3 className="font-arabic text-lg font-semibold text-primary hover:underline">
+                    <h3 className="text-xl font-bold text-primary hover:underline">
                       {bookName}
                     </h3>
                   </Link>
@@ -157,9 +154,11 @@ export default function FavoritesPage() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            aria-label="إزالة من المفضلة"
+                            className="text-muted-foreground hover:text-destructive"
                             onClick={() => removeFavorite(item.id)}
                           >
-                            <Trash2 className="size-4 text-muted-foreground hover:text-red-500" />
+                            <Trash2 />
                           </Button>
                         </div>
                       ))}

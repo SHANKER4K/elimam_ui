@@ -53,6 +53,29 @@ export const TAFSIR_BOOK_NAMES: Record<string, string> = {
   baghawy: "البغوي",
 };
 
+// Canonical citation tags (elimam#17) — persisted in messages.content.
+export const CITATION_ATTRS = [
+  "id",
+  "match",
+  "surah",
+  "surah_number",
+  "ayah_number",
+  "tafsir_book",
+  "book",
+  "grade",
+  "book_name",
+  "category_name",
+];
+export const CITATION_TAGS = [
+  "quran",
+  "tafsir",
+  "hadith",
+  "book",
+  "books",
+  "athar",
+  "sunnah",
+] as const;
+
 const CITATION_TAG_RE =
   /<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([\s\S]*?)<\/\1>/g;
 

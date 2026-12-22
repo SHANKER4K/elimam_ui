@@ -19,7 +19,7 @@ export default async function HadithPage() {
 
       <div className="mt-6 mb-10">
         <p className="text-xs text-muted-foreground font-medium mb-1">كتب السنة</p>
-        <h1 className="font-arabic text-4xl md:text-5xl font-extrabold tracking-tight text-foreground">
+        <h1 className="text-[2rem] leading-snug font-bold">
           الأحاديث النبوية
         </h1>
       </div>

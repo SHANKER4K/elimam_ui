@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 export const metadata: Metadata = {
   title: "عن المنصة",
   description:
-    "تعرف على منصة Elimam، مصادر البيانات، ومنهجية المراجعة العلمية.",
+    "تعرف على منصة الإمام، مصادر البيانات، ومنهجية المراجعة العلمية.",
 };
 
 export default function AboutPage() {
@@ -14,11 +14,11 @@ export default function AboutPage() {
       <Breadcrumbs items={[{ label: "عن المنصة" }]} />
 
       <div className="mt-6 mb-8">
-        <h1 className="font-arabic text-4xl md:text-5xl font-extrabold tracking-tight text-foreground mb-4">
+        <h1 className="text-[2rem] leading-snug font-bold mb-4">
           عن المنصة
         </h1>
         <p className="text-muted-foreground font-arabic leading-relaxed max-w-[65ch]">
-          منصة Elimam هي منصة إسلامية متخصصة موجهة لطلاب العلم والدعاة
+          منصة الإمام هي منصة إسلامية متخصصة موجهة لطلاب العلم والدعاة
           والخطباء. توفر المنصة نصوص القرآن الكريم مع التفسير الميسر،
           والأحاديث النبوية الصحيحة من كتب موثوقة، فضلاً عن مواضيع إسلامية
           متنوعة تجمع الآيات والأحاديث في سياق واحد.
@@ -29,21 +29,21 @@ export default function AboutPage() {
         <h2 className="font-arabic text-2xl font-bold mb-4">مصادر البيانات</h2>
         <div className="grid md:grid-cols-2 gap-4">
           <div className="bg-card rounded-xl p-6 border border-transparent hover:border-border transition-all duration-150">
-            <div className="size-10 rounded-lg bg-muted flex items-center justify-center mb-3">
-              <BookOpen className="size-5 text-primary stroke-[1.5]" />
-            </div>
-            <h3 className="font-arabic font-bold text-foreground mb-1">القرآن الكريم</h3>
+            <h3 className="mb-1 flex items-center gap-2 font-medium">
+              <BookOpen className="size-5 stroke-[1.5] text-primary" />
+              القرآن الكريم
+            </h3>
             <p className="text-sm text-muted-foreground font-arabic leading-relaxed">
-              النصوص القرآنية مأخوذة من خادم القرآن API (quran.com)، وتشمل النص العثماني والتفسير الميسر.
+              النصوص القرآنية مأخوذة من موقع quran.com، وتشمل النص العثماني والتفسير الميسر.
             </p>
           </div>
           <div className="bg-card rounded-xl p-6 border border-transparent hover:border-border transition-all duration-150">
-            <div className="size-10 rounded-lg bg-muted flex items-center justify-center mb-3">
-              <BookMarked className="size-5 text-primary stroke-[1.5]" />
-            </div>
-            <h3 className="font-arabic font-bold text-foreground mb-1">الأحاديث النبوية</h3>
+            <h3 className="mb-1 flex items-center gap-2 font-medium">
+              <BookMarked className="size-5 stroke-[1.5] text-primary" />
+              الأحاديث النبوية
+            </h3>
             <p className="text-sm text-muted-foreground font-arabic leading-relaxed">
-              الأحاديث مأخوذة من خادم الحديث API (hadeethenc.com)، وتشمل صحيح البخاري وصحيح مسلم.
+              الأحاديث مأخوذة من موقع hadeethenc.com، وتشمل صحيح البخاري وصحيح مسلم.
             </p>
           </div>
         </div>
@@ -51,7 +51,7 @@ export default function AboutPage() {
 
       <section className="py-8 border-t border-border">
         <p className="text-center text-muted-foreground font-arabic text-sm">
-          Elimam — مصدر موثوق لطلاب العلم والدعاة
+          الإمام — مصدر موثوق لطلاب العلم والدعاة
         </p>
       </section>
     </main>

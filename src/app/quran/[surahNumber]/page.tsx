@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { getSurahByNumber, getAyahsBySurahNumber } from "@/lib/quran";
+import { countOf } from "@/lib/format";
 import { VerseCard } from "@/components/verse-card";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ReaderNav } from "@/components/breadcrumbs";
 import { SITE_URL, SITE_NAME } from "@/lib/seo";
 
 interface SurahPageProps {
@@ -46,25 +44,12 @@ export default async function SurahPage({ params }: SurahPageProps) {
 
   return (
     <main className="flex-1 container mx-auto px-4 py-8">
-      <div className="mb-6">
-        <Breadcrumbs
-          items={[
-            { label: "القرآن الكريم", href: "/quran" },
-            { label: surah.nameAr },
-          ]}
-        />
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/quran">
-            <ArrowRight data-icon="inline-start" />
-            العودة إلى فهرس السور
-          </Link>
-        </Button>
-      </div>
+      <ReaderNav items={[{ label: surah.nameAr }]} />
 
       <div className="text-center mb-8">
-        <h1 className="font-arabic text-3xl font-bold mb-2">{surah.nameAr}</h1>
+        <h1 className="text-[2rem] leading-snug font-bold mb-2">{surah.nameAr}</h1>
         <p className="text-muted-foreground">
-          {surah.nameTranslation} • {surah.versesCount} آية •{" "}
+          {countOf(surah.versesCount, "آية", "آيتان", "آيات")} •{" "}
           {surah.revelationType === "Meccan" ? "مكية" : "مدنية"}
         </p>
       </div>

@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { VerseDetailActions } from "./verse-detail-actions";
 import { NoteBacklinks } from "@/components/notebook/notebook";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ReaderNav } from "@/components/breadcrumbs";
 import { CreativeWorkJsonLd } from "@/components/structured-data";
 import { SITE_URL, truncate, verseTitle } from "@/lib/seo";
 
@@ -60,21 +60,7 @@ export default async function VerseDetailPage({
         author="Elimam"
         url={`${SITE_URL}/quran/${surahNum}/${verseNum}`}
       />
-      <div className="mb-6">
-        <Breadcrumbs
-          items={[
-            { label: "القرآن الكريم", href: "/quran" },
-            { label: ayah.surahNameAr, href: `/quran/${surahNum}` },
-            { label: `الآية ${ayah.numberInSurah}` },
-          ]}
-        />
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`/quran/${surahNum}`}>
-            <ArrowRight data-icon="inline-start" />
-            العودة إلى سورة {ayah.surahNameAr}
-          </Link>
-        </Button>
-      </div>
+      <ReaderNav items={[{ label: ayah.surahNameAr, href: `/quran/${surahNum}` }, { label: `الآية ${ayah.numberInSurah}` }]} />
 
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="text-center">
@@ -82,7 +68,7 @@ export default async function VerseDetailPage({
             سورة {ayah.surahNameAr}
           </h1>
           <p className="text-muted-foreground text-sm">
-            {ayah.nameTranslation} — الآية {ayah.numberInSurah}
+            الآية {ayah.numberInSurah}
           </p>
         </div>
 
@@ -94,14 +80,14 @@ export default async function VerseDetailPage({
               style={{ lineHeight: "2.2" }}
             >
               {ayah.textUthmani}
-              <span className="inline-flex items-center justify-center size-7 rounded-full bg-primary/10 text-primary text-xs font-arabic font-semibold mx-2 align-middle">
+              <span className="inline-flex items-center justify-center size-7 rounded-full bg-primary/10 text-primary text-xs font-arabic font-medium mx-2 align-middle">
                 {ayah.numberInSurah}
               </span>
             </div>
 
             {ayah.textEn && (
               <div dir="ltr" className="border-t pt-4">
-                <p className="text-sm text-muted-foreground mb-1 font-semibold">
+                <p className="text-sm text-muted-foreground mb-1 font-medium">
                   English
                 </p>
                 <p className="text-sm leading-relaxed">{ayah.textEn}</p>
@@ -110,7 +96,7 @@ export default async function VerseDetailPage({
 
             {ayah.tafsirText && (
               <div className="border-t pt-4">
-                <p className="text-sm text-muted-foreground mb-1 font-semibold">
+                <p className="text-sm text-muted-foreground mb-1 font-medium">
                   التفسير الميسر
                 </p>
                 <div

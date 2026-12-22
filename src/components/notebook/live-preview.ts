@@ -65,7 +65,8 @@ function inlineDecorations(view: EditorView): DecorationSet {
   for (const { from, to } of view.visibleRanges) {
     for (let pos = from; pos <= to; ) {
       const l = state.doc.lineAt(pos);
-      out.push(autoDir.range(l.from));
+      // a line without a letter yet ("/", "1.") keeps the note's direction
+      if (/\p{L}/u.test(l.text)) out.push(autoDir.range(l.from));
       // [[target|label]]: show only the label.
       if (!active.has(l.number)) {
         for (const m of l.text.matchAll(NOTE_LINK_RE)) {

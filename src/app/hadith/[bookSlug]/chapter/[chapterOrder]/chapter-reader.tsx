@@ -27,7 +27,6 @@ interface ChapterReaderProps {
   bookSlug: string;
   chapterOrder: number;
   chapterNameAr: string;
-  chapterNameEn: string;
   hadithCount: number;
   prevChapter: { order: number; nameAr: string } | null;
   nextChapter: { order: number; nameAr: string } | null;
@@ -37,7 +36,6 @@ export function ChapterReader({
   bookSlug,
   chapterOrder,
   chapterNameAr,
-  chapterNameEn,
   hadithCount,
   prevChapter,
   nextChapter,
@@ -147,13 +145,12 @@ export function ChapterReader({
   const allRead = readCount >= hadithCount;
 
   return (
-    <div tabIndex={-1} className="max-w-full mx-auto outline-none px-20">
+    <div tabIndex={-1} className="max-w-full mx-auto outline-none md:px-20">
       <h1
         className="font-arabic text-2xl font-bold mb-1"
       >
         {chapterNameAr}
       </h1>
-      <p className="text-sm text-muted-foreground mb-4">{chapterNameEn}</p>
       {/* Current hadith */}
       {current && (
         <div key={current.id} className="scroll-mt-20">

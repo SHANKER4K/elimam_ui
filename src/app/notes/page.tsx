@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { notes } from "@/db/schema";
+import { formatDate } from "@/lib/format";
 import { currentUserId } from "@/lib/notes-server";
 import { NewNoteButton } from "@/components/notebook/notebook";
 
@@ -40,7 +41,7 @@ export default async function NotesPage() {
                 >
                   <span className="truncate" dir="auto">{n.title || "بلا عنوان"}</span>
                   <time className="shrink-0 text-xs text-muted-foreground" dateTime={n.updatedAt.toISOString()}>
-                    {n.updatedAt.toLocaleDateString("ar-EG", { day: "numeric", month: "short", year: "numeric" })}
+                    {formatDate(n.updatedAt)}
                   </time>
                 </Link>
               </li>

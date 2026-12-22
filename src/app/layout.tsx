@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Amiri, Amiri_Quran, Tajawal } from "next/font/google";
 import { ThemeProvider } from "next-themes";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { DirectionProvider } from "@/components/ui/direction";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
@@ -16,7 +16,7 @@ import { Providers } from "@/components/providers";
 const tajawal = Tajawal({
   variable: "--font-tajawal",
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700", "800"],
+  weight: ["400", "500", "700"],
 });
 
 // Hadith, athar, tafsir and other quoted text. The Quran keeps Amiri Quran.
@@ -134,7 +134,7 @@ export default function RootLayout({
                     </SidebarInset>
                     <CommandPalette />
                   </TooltipProvider>
-                  <Toaster position="top-center" dir="rtl" />
+                  <Toaster position="top-center" dir="rtl" toastOptions={{ className: "font-sans!" }} />
                 </SidebarProvider>
               </FavoritesProvider>
             </ReadingProgressProvider>

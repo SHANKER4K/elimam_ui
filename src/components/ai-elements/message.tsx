@@ -31,6 +31,7 @@ import {
   CitationCard,
   type CitationKind,
 } from "@/components/citation-card";
+import { CITATION_ATTRS, CITATION_TAGS } from "@/lib/citation";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];
@@ -354,29 +355,6 @@ export function remarkCallouts() {
 
 const streamdownPlugins = { cjk, code, math, mermaid };
 
-// Canonical citation tags (elimam#17) — persisted in messages.content.
-const CITATION_ATTRS = [
-  "id",
-  "match",
-  "surah",
-  "surah_number",
-  "ayah_number",
-  "tafsir_book",
-  "book",
-  "grade",
-  "book_name",
-  "category_name",
-];
-const CITATION_TAGS = [
-  "quran",
-  "tafsir",
-  "hadith",
-  "book",
-  "books",
-  "athar",
-  "sunnah",
-] as const;
-
 const Callout = ({ type, title, children }: any) => {
   const [isCopied, setIsCopied] = useState(false);
 
@@ -439,7 +417,7 @@ export const MessageResponse = memo(
           ]),
         ),
         strong: ({ children }) => (
-          <strong className="text-primary font-extrabold">{children}</strong>
+          <strong className="text-primary font-bold">{children}</strong>
         ),
         blockquote: ({ children }) => (
           <blockquote className="border-s-2 border-primary ps-4 font-quote text-lg leading-loose">

@@ -1,33 +1,21 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Card, CardContent } from "@/components/ui/card";
+import { Clock, Search } from "lucide-react";
+import { ErrorCard } from "@/components/error-card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
+import { HADITH_BOOK_NAMES, TAFSIR_BOOK_NAMES } from "@/lib/citation";
+import { countOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { Loader2, ChevronDown, RefreshCw, Clock } from "lucide-react";
-import { DISPLAY_FIELDS, type Collection } from "@/lib/vector-search-config";
+import { COLLECTION_LABELS, DISPLAY_FIELDS, type Collection } from "@/lib/vector-search-config";
 
 export interface VectorHit {
+  collection: Collection;
   score?: number;
   reranker_score?: number;
   payload?: Record<string, unknown>;
   [key: string]: unknown;
-}
-
-interface VectorResultsProps {
-  collection: Collection;
-  results: VectorHit[] | null;
-  loading: boolean;
-  error: string | null;
-  duration: number | null;
-  onRetry: () => void;
 }
 
 function formatValue(v: unknown): string {
@@ -36,189 +24,143 @@ function formatValue(v: unknown): string {
   return String(v);
 }
 
-function metadataRows(
-  collection: Collection,
-  payload: Record<string, unknown>,
-) {
+function metadataRows(collection: Collection, payload: Record<string, unknown>) {
   return DISPLAY_FIELDS[collection]
     .filter((f) => payload[f.key] !== undefined && payload[f.key] !== null)
-    .map((f) => ({ ...f, value: formatValue(payload[f.key]) }));
+    .map((f) => {
+      const value = formatValue(payload[f.key]);
+      const names = f.key === "book" ? HADITH_BOOK_NAMES : f.key === "tafsir_book" ? TAFSIR_BOOK_NAMES : {};
+      return { ...f, value: names[value] ?? value };
+    });
+}
+
+function sourceUrl(collection: Collection, payload: Record<string, unknown>): string | undefined {
+  if (collection === "quran" || collection === "tafsir") {
+    return payload.surah_number && payload.ayah_number
+      ? `https://quran.com/${payload.surah_number}/${payload.ayah_number}`
+      : undefined;
+  }
+  const source = formatValue(payload.source);
+  return /^https?:\/\//.test(source) ? source : undefined;
 }
 
 export function VectorResults({
-  collection,
+  grouped,
   results,
   loading,
   error,
   duration,
   onRetry,
-}: VectorResultsProps) {
+}: {
+  /** More than one source in the list: name each one above its results. */
+  grouped: boolean;
+  results: VectorHit[] | null;
+  loading: boolean;
+  error: boolean;
+  duration: number | null;
+  onRetry: () => void;
+}) {
   if (loading) {
     return (
-      <div className="space-y-3.5">
-        <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin text-primary" />
-          <span>جارٍ البحث في الأرشيف...</span>
-        </div>
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-28 w-full rounded-2xl bg-muted/60" />
-        ))}
-      </div>
+      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Spinner /> جارٍ البحث في الأرشيف…
+      </p>
     );
   }
 
-  if (error) {
-    return (
-      <Card className="rounded-2xl border-destructive/30 bg-destructive/5">
-        <CardContent className="p-8 text-center">
-          <p className="mb-4 text-sm font-medium text-destructive">{error}</p>
-          <Button
-            variant="outline"
-            onClick={onRetry}
-            className="rounded-xl gap-2"
-          >
-            <RefreshCw className="size-4" />
-            إعادة المحاولة
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (error) return <ErrorCard message="تعذّر البحث. أعد المحاولة" action="أعد البحث" onAction={onRetry} />;
 
   if (!results) return null;
 
   if (results.length === 0) {
     return (
-      <Card className="rounded-2xl border-border/60 bg-card/60">
-        <CardContent className="p-8 text-center text-sm text-muted-foreground">
-          لم يتم العثور على نتائج مطابقة لبحثك
-        </CardContent>
-      </Card>
+      <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+        <h2 className="flex items-center gap-2 font-medium">
+          <Search className="size-5 stroke-[1.5] text-muted-foreground" />
+          لا توجد نتائج
+        </h2>
+        <p className="max-w-70 text-sm text-muted-foreground">
+          جرّب كلمات أخرى، أو أضف مصادر من لوحة البحث، أو بدّل طريقة البحث إلى دلالي
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-4" aria-live="polite">
-      <div className="flex items-center justify-between px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        <span>
-          {results.length} {results.length === 1 ? "نتيجة" : "نتائج"} مطابقة
-        </span>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between px-1 text-[13px] font-medium text-muted-foreground">
+        <span>{countOf(results.length, "نتيجة مطابقة", "نتيجتان مطابقتان", "نتائج مطابقة")}</span>
         {duration !== null && (
           <span className="flex items-center gap-1.5">
-            <Clock className="size-3.5 opacity-70" />
-            {(duration / 1000).toFixed(2)} ثانية
+            <Clock className="size-3.5" />
+            {(duration / 1000).toFixed(1)} ثانية
           </span>
         )}
       </div>
 
-      <div className="space-y-3">
+      <ul className="flex flex-col gap-3">
         {/* ponytail: backend sorts by cross-encoder reranker_score best-first;
             re-sorting client-side by first-stage score scrambles that order. */}
         {results.map((hit, i) => {
-          const payload = (hit.payload ?? {}) as Record<string, unknown>;
-          const meta = metadataRows(collection, payload);
-          const text = payload.text;
-          const reranked =
-            typeof hit.reranker_score === "number" ? hit.reranker_score : null;
-          const firstStage =
-            typeof hit.score === "number" ? hit.score : null;
-          return (
-            <motion.div
-              key={`${formatValue(payload.ids ?? payload.id)}-${i}`}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.25,
-                delay: i * 0.04,
-                ease: "easeOut",
-              }}
+          const { collection } = hit;
+          const payload = hit.payload ?? {};
+          const score = hit.reranker_score ?? hit.score;
+          const text = formatValue(payload.text);
+          const href = sourceUrl(collection, payload);
+          const quote = (
+            <p
+              className={cn(
+                "text-xl leading-9 wrap-anywhere",
+                collection === "quran" ? "font-quran" : "font-quote",
+                !text && "font-sans text-sm text-muted-foreground",
+              )}
             >
-              <Card className="group rounded-2xl border-border/60 bg-card/90 shadow-xs transition-all hover:border-primary/30 hover:shadow-md">
-                <CardContent className="p-5 sm:p-6">
-                  <a
-                    href={
-                      ["quran", "tafsir"].includes(collection)
-                        ? `https://quran.com/${payload.surah_number}/${payload.ayah_number}`
-                        : (payload.source as string)
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {/* The searched text */}
-                    {text !== undefined && text !== null && text !== "" ? (
-                      <p
-                        dir="rtl"
-                        className={cn(
-                          collection === "quran" ? "font-quran" : "font-quote",
-                          "text-lg leading-9 sm:text-xl text-foreground/95",
-                        )}
-                      >
-                        {formatValue(text)}
-                      </p>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        لا يوجد نص
-                      </p>
-                    )}
-                  </a>
-
-                  {/* Metadata as badges */}
-                  {(meta.length > 0 || reranked !== null || firstStage !== null) && (
-                    <div className="mt-5 flex flex-wrap gap-2">
-                    {(reranked !== null || firstStage !== null) && (
-                      <Badge
-                        variant="outline"
-                        className="rounded-lg border-border/80 bg-background/60 px-2.5 py-1 text-xs font-normal text-muted-foreground"
-                      >
-                        <span className="font-medium text-foreground/80 me-1">
-                          {reranked !== null ? "ترتيب:" : "score:"}
-                        </span>{" "}
-                        {(reranked ?? firstStage)?.toFixed(4)}
-                      </Badge>
-                    )}
-                    {meta.map((m) => (
-                      <Badge
-                        key={m.key}
-                        variant="outline"
-                        className="rounded-lg border-border/80 bg-background/60 px-2.5 py-1 text-xs font-normal text-muted-foreground"
-                      >
-                        <span className="font-medium text-foreground/80 me-1">
-                          {m.label}:
-                        </span>{" "}
-                        {m.value}
-                      </Badge>
-                    ))}
-                  </div>
+              {text || "لا يوجد نص"}
+            </p>
+          );
+          return (
+            <li key={`${collection}-${formatValue(payload.ids ?? payload.id)}-${i}`}>
+              {grouped && results[i - 1]?.collection !== collection && (
+                <h2 className={cn("mb-2 px-1 font-medium", i > 0 && "mt-4")}>{COLLECTION_LABELS[collection]}</h2>
+              )}
+              <Card className="rounded-2xl">
+                <CardContent className="py-2">
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block rounded-md outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {quote}
+                    </a>
+                  ) : (
+                    quote
                   )}
-
-                  <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between">
-                    <Collapsible className="w-full">
-                      <CollapsibleTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-                        >
-                          <ChevronDown className="size-3 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                          التفاصيل التقنية
-                        </Button>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <pre
-                          dir="ltr"
-                          className="mt-3 overflow-x-auto rounded-xl bg-muted/60 p-3.5 text-xs font-mono leading-relaxed text-foreground/80"
-                        >
-                          {JSON.stringify(hit, null, 2)}
-                        </pre>
-                      </CollapsibleContent>
-                    </Collapsible>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {typeof score === "number" && <Meta label="درجة التطابق" value={score.toFixed(2)} />}
+                    {metadataRows(collection, payload).map((m) => (
+                      <Meta key={m.key} label={m.label} value={m.value} />
+                    ))}
                   </div>
                 </CardContent>
               </Card>
-            </motion.div>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
+  );
+}
+
+function Meta({ label, value }: { label: string; value: string }) {
+  return (
+    <Badge
+      variant="outline"
+      className="h-auto max-w-full shrink rounded-lg px-2.5 text-[13px] font-normal whitespace-normal text-muted-foreground"
+    >
+      <span className="font-medium text-foreground/75">{label}:</span>
+      <span className="min-w-0 wrap-anywhere">{value}</span>
+    </Badge>
   );
 }

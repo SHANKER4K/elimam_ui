@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -20,7 +20,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getSuggestions } from "@/lib/vector-data";
 import { FILTER_SCHEMA, type Collection } from "@/lib/vector-search-config";
 
-type Method = "dense" | "sparse" | "hybrid";
+export type Method = "dense" | "sparse" | "hybrid";
+
+const LABEL =
+  "flex flex-col gap-1 text-[13px] font-medium text-muted-foreground *:text-foreground";
 
 const METHOD_LABELS: Record<Method, string> = {
   hybrid: "متوازن",
@@ -54,7 +57,8 @@ export function AdvancedSearchFilters({
   onPoolChange,
   onTopKChange,
 }: {
-  collection: Collection;
+  /** null when several sources are picked: only the shared options show. */
+  collection: Collection | null;
   filters: Record<string, string>;
   method: Method;
   pool: number;
@@ -64,7 +68,7 @@ export function AdvancedSearchFilters({
   onPoolChange: (pool: number) => void;
   onTopKChange: (topK: number) => void;
 }) {
-  const schema = FILTER_SCHEMA[collection];
+  const schema = collection ? FILTER_SCHEMA[collection] : {};
   const setFilter = (key: string, value: string) => {
     const next = { ...filters };
     if (!value) delete next[key];
@@ -73,24 +77,32 @@ export function AdvancedSearchFilters({
   };
 
   return (
-    <Collapsible className="border-t pt-4">
+    <Collapsible className="border-t pt-3">
       <CollapsibleTrigger asChild>
-        <Button variant="ghost" className="w-full justify-between px-0">
-          <span className="flex items-center gap-2">
-            <SlidersHorizontal className="size-4" />
-            بحث متقدم وتصفية النتائج
-          </span>
-          <ChevronDown className="size-4" />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="group w-full justify-between px-2"
+        >
+          خيارات متقدمة
+          <ChevronDown className="transition-transform duration-150 group-data-[state=open]:rotate-180" />
         </Button>
       </CollapsibleTrigger>
-      <CollapsibleContent className="pt-5">
-        <div className="space-y-5">
-          <div className="space-y-2">
-            <span className="text-sm font-medium">طريقة البحث</span>
-            <Tabs value={method} onValueChange={(value) => onMethodChange(value as Method)}>
-              <TabsList className="h-auto max-w-full flex-wrap">
+      <CollapsibleContent className="pt-2">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <span className={LABEL}>طريقة البحث</span>
+            <Tabs
+              value={method}
+              onValueChange={(value) => onMethodChange(value as Method)}
+            >
+              <TabsList className="w-full">
                 {(Object.keys(METHOD_LABELS) as Method[]).map((value) => (
-                  <TabsTrigger key={value} value={value} className="min-h-8 px-3">
+                  <TabsTrigger
+                    key={value}
+                    value={value}
+                    className="px-1 text-[13px]"
+                  >
                     {METHOD_LABELS[value]}
                   </TabsTrigger>
                 ))}
@@ -98,70 +110,75 @@ export function AdvancedSearchFilters({
             </Tabs>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-2 text-sm font-medium">
-              عدد النتائج
+          <label className={LABEL}>
+            عدد النتائج
+            <Input
+              type="number"
+              min={1}
+              max={100}
+              value={topK}
+              onChange={(event) => onTopKChange(Number(event.target.value))}
+              dir="ltr"
+            />
+          </label>
+          {method === "hybrid" && (
+            <label className={LABEL}>
+              نطاق إعادة الترتيب
               <Input
                 type="number"
-                min={1}
-                max={100}
-                value={topK}
-                onChange={(event) => onTopKChange(Number(event.target.value))}
+                min={topK}
+                max={500}
+                value={pool}
+                onChange={(event) => onPoolChange(Number(event.target.value))}
                 dir="ltr"
               />
             </label>
-            {method === "hybrid" && (
-              <label className="space-y-2 text-sm font-medium">
-                نطاق إعادة الترتيب
-                <Input
-                  type="number"
-                  min={topK}
-                  max={500}
-                  value={pool}
-                  onChange={(event) => onPoolChange(Number(event.target.value))}
-                  dir="ltr"
-                />
-              </label>
-            )}
-          </div>
+          )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {Object.entries(schema).map(([key, kind]) => {
-              const suggestions = getSuggestions(collection, key);
-              const disabled = ("book_name" in filters && key !== "book_name") ||
-                ("category_name" in filters && key !== "category_name");
+          {Object.entries(schema).map(([key, kind]) => {
+            const suggestions = getSuggestions(collection, key);
+            const disabled =
+              ("book_name" in filters && key !== "book_name") ||
+              ("category_name" in filters && key !== "category_name");
 
-              return (
-                <label key={key} className="space-y-2 text-sm font-medium">
-                  {FILTER_LABELS[key] ?? key}
-                  {suggestions.length > 0 ? (
-                    <Combobox
-                      value={filters[key] ?? ""}
-                      onValueChange={(value) => setFilter(key, value)}
-                      items={suggestions}
-                    >
-                      <ComboboxInput placeholder="الكل" showClear disabled={disabled} />
-                      <ComboboxContent>
-                        <ComboboxEmpty>لا توجد خيارات مطابقة</ComboboxEmpty>
-                        <ComboboxList>
-                          {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
-                        </ComboboxList>
-                      </ComboboxContent>
-                    </Combobox>
-                  ) : (
-                    <Input
-                      type={kind === "int" ? "number" : "text"}
-                      value={filters[key] ?? ""}
-                      onChange={(event) => setFilter(key, event.target.value)}
-                      placeholder={kind === "int" ? "أي رقم" : "الكل"}
-                      dir={kind === "int" ? "ltr" : "rtl"}
+            return (
+              <label key={key} className={LABEL}>
+                {FILTER_LABELS[key] ?? key}
+                {suggestions.length > 0 ? (
+                  <Combobox
+                    value={filters[key] ?? ""}
+                    onValueChange={(value) => setFilter(key, value)}
+                    items={suggestions}
+                  >
+                    <ComboboxInput
+                      placeholder="الكل"
+                      showClear
                       disabled={disabled}
                     />
-                  )}
-                </label>
-              );
-            })}
-          </div>
+                    <ComboboxContent>
+                      <ComboboxEmpty>لا توجد خيارات مطابقة</ComboboxEmpty>
+                      <ComboboxList>
+                        {(item) => (
+                          <ComboboxItem key={item} value={item}>
+                            {item}
+                          </ComboboxItem>
+                        )}
+                      </ComboboxList>
+                    </ComboboxContent>
+                  </Combobox>
+                ) : (
+                  <Input
+                    type={kind === "int" ? "number" : "text"}
+                    value={filters[key] ?? ""}
+                    onChange={(event) => setFilter(key, event.target.value)}
+                    placeholder={kind === "int" ? "أي رقم" : "الكل"}
+                    dir={kind === "int" ? "ltr" : "rtl"}
+                    disabled={disabled}
+                  />
+                )}
+              </label>
+            );
+          })}
         </div>
       </CollapsibleContent>
     </Collapsible>

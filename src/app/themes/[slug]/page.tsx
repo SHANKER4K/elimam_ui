@@ -75,10 +75,7 @@ export default async function ThemePage({ params }: ThemePageProps) {
           العودة للمواضيع
         </Link>
 
-        <h1 className="text-3xl font-bold font-arabic mb-2">{theme.nameAr}</h1>
-        <p className="text-lg text-muted-foreground font-arabic">
-          {theme.nameEn}
-        </p>
+        <h1 className="text-[2rem] leading-snug font-bold mb-2">{theme.nameAr}</h1>
         {theme.description && (
           <p className="text-muted-foreground font-arabic mt-2">
             {theme.description}

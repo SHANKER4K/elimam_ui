@@ -6,7 +6,7 @@ Islamic platform for students of knowledge, preachers, and speakers. Browse the 
 
 - **Quran Browser** — 114 surahs with Uthmani text, translation, tafsir, and Asbab al-Nuzul
 - **Hadith Collections** — Sahih Bukhari & Muslim with chapters, grades, and narrators
-- **Themes** — Group related ayahs and hadiths under research topics
+- **Themes** — Group related ayahs and hadiths under research topics, and read articles people publish from their notes
 - **Global Search** — Search across Quran and hadiths simultaneously
 - **Dark Mode** — Light/dark theme toggle
 - **RTL Arabic** — Full right-to-left support with Tajawal, Amiri and Amiri Quran fonts
@@ -73,7 +73,7 @@ set `API_URL`/`NEXT_PUBLIC_API_URL` and the shared secrets in `.env` to match it
 src/app/                 # Next.js App Router pages
 ├── quran/[surahNumber]/ # Surah detail pages
 ├── hadith/[bookSlug]/   # Hadith book pages
-├── themes/[slug]/       # Theme detail pages
+├── themes/              # Themes, published articles
 ├── search/              # Vector search UI
 └── api/                 # API routes (search, chat, export-image, backend proxy)
 

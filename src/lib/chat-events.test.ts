@@ -53,7 +53,7 @@ test("RUN_ERROR surfaces as an assistant error message", async () => {
     { type: "RUN_STARTED", threadId: "t", runId: "r" },
     { type: "RUN_ERROR", message: "model overloaded" },
   ]);
-  expect(msgs.at(-1)).toEqual({ type: "message", role: "assistant", content: "حدث خطأ: model overloaded" });
+  expect(msgs.at(-1)).toEqual({ type: "message", role: "assistant", content: "حدث خطأ: model overloaded", error: true });
 });
 
 test("settleAborted closes running tools and streaming thinking", () => {

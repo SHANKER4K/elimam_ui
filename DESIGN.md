@@ -36,11 +36,11 @@ Each grade has a `--grade-<name>-bg` / `--grade-<name>-fg` pair: `sahih`, `hasan
 
 | Tier | Face | Utility | Use |
 |---|---|---|---|
-| Interface | Tajawal 400/500/700/800 | `font-sans`, `font-arabic` | everything, titles in 700 |
+| Interface | Tajawal 400/500/700 | `font-sans`, `font-arabic` | everything, titles in 700 |
 | Quotes | Amiri 400/700 | `font-quote` | hadith, athar, tafsir, blockquotes |
 | Quran | Amiri Quran | `font-quran` | ayat only |
 
-- Sizes: 12, 13, 14, 16, 20, 26, 34, and 18, 22, 28 for scripture. **12px is the floor**: Arabic with tashkeel is unreadable below it.
+- Sizes: 12, 13, 14, 16, 20, 26, 32, and 18, 22, 28 for scripture. **12px is the floor**: Arabic with tashkeel is unreadable below it.
 - Line height: 1.3 tight, 1.45 headings, 1.7 body, 2.05 scripture (`leading-scripture`).
 - No letter-spacing on Arabic text; it breaks the joining.
 - Amiri Quran contains every character in the stored Quran text. Change this face only after someone who reads Arabic well has checked every mark.
@@ -55,6 +55,14 @@ Each grade has a `--grade-<name>-bg` / `--grade-<name>-fg` pair: `sahih`, `hasan
 - The sidebar starts closed. Hovering its button shows it over the page; clicking pins it beside the page.
 - Below 768px the sidebar is a drawer behind a 48px top bar.
 - Elevation is faint. A border usually does the job.
+
+## Screens
+
+- The sidebar lists new chat, Themes and notes. Quran, hadith and search pages are opened from ⌘K, which asks the Imam first unless the query is a page name.
+- One failure card for every page: `src/components/error-card.tsx`, a red message with a button that fixes it.
+- A citation in a published article is labelled "نصٌّ نقله الكاتب": a writer can edit the tag, so it must not claim to come from the database.
+- The Imam never writes in a note directly. His text arrives as green and red blocks, each accepted or rejected.
+- Better Auth screens take their Arabic from `src/lib/auth/arabic.ts`.
 
 ## Motion
 

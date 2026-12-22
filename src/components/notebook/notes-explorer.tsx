@@ -64,7 +64,7 @@ import { useCreateNote, useFolders, useNotes, useRefreshNotes, type FolderRow, t
 
 type Item = { kind: "folder" | "note"; id: string };
 const INDENT = 16;
-const fmt = (n: number) => n.toLocaleString("ar-EG");
+const fmt = (n: number) => n.toLocaleString("ar-EG-u-nu-latn");
 
 // Per-browser conveniences only; the tree itself lives on the server.
 function useStored<T>(key: string, initial: T) {
@@ -270,7 +270,7 @@ export function NotesExplorer({ userId, onClose }: { userId: string; onClose: ()
                   <Icon className="size-4 shrink-0 stroke-[1.5] text-muted-foreground" />
                   <span className="truncate font-medium" dir="auto">{f.name}</span>
                   {kids.notes.length > 0 && (
-                    <span className="ms-auto text-[11px] text-muted-foreground tabular-nums">{fmt(kids.notes.length)}</span>
+                    <span className="ms-auto text-[13px] text-muted-foreground tabular-nums">{fmt(kids.notes.length)}</span>
                   )}
                 </button>
               )}
@@ -415,7 +415,7 @@ export function NotesExplorer({ userId, onClose }: { userId: string; onClose: ()
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && setFilter("")}
-          placeholder="تصفية الملاحظات…"
+          placeholder="تصفية"
           aria-label="تصفية الملاحظات"
           className="h-7 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
         />
@@ -458,7 +458,7 @@ export function NotesExplorer({ userId, onClose }: { userId: string; onClose: ()
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-sidebar-border px-3 py-2 text-[11.5px] text-muted-foreground">
+      <div className="flex items-center justify-between border-t border-sidebar-border px-3 py-2 text-[13px] text-muted-foreground">
         <span>
           {fmt(notes.length)} ملاحظة · {fmt(folders.length)} مجلد
         </span>

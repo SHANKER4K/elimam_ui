@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { autocompletion, type Completion, type CompletionContext } from "@codemirror/autocomplete";
+import type { Completion, CompletionContext } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorState, type TransactionSpec } from "@codemirror/state";
@@ -24,6 +24,7 @@ import {
   PanelLeft,
   Quote,
   Strikethrough,
+  Upload,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -40,32 +41,29 @@ import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { insertLink, toggleLinePrefix, toggleWrap } from "@/lib/md-format";
 import { cn } from "@/lib/utils";
-import { COLLECTION_KIND, SLASH_COMMANDS, citationTag, exportMarkdown, extractRefs } from "@/lib/notes";
+import { describeCitation } from "@/lib/citation";
+import { paragraphBefore, planEdits, type Edit } from "@/lib/note-edits";
+import { CITE_TAG_RE, COLLECTION_KIND, SLASH_COMMANDS, citationTag, exportMarkdown, extractRefs, readAttrs } from "@/lib/notes";
+import type { ChatModel } from "@/components/chat";
+import { ErrorCard } from "@/components/error-card";
+import { AskImam, type AskKind } from "./ask-imam";
 import { CitationPicker, type PickedCitation } from "./citation-picker";
+import { askPosition, imamEdits, pendingEdits, resolveAll, setAsk, setEdits } from "./imam-edits";
 import { citationCards, livePreview, type CiteData, type MountCite } from "./live-preview";
 import { DeleteNoteButton } from "./notebook";
+import { noteCompletions, slashSource } from "./slash-menu";
 import { useRefreshNotes } from "./use-notes";
 
 type Status = "saved" | "saving" | "error";
 type Collection = keyof typeof COLLECTION_KIND;
 const KEEPALIVE_MAX = 60_000; // browsers refuse keepalive bodies over 64KB
 
-const FORMAT_COMMANDS: { label: string; insert: string }[] = [
-  { label: "عنوان ١", insert: "# " },
-  { label: "عنوان ٢", insert: "## " },
-  { label: "عنوان ٣", insert: "### " },
-  { label: "قائمة", insert: "- " },
-  { label: "قائمة مهام", insert: "- [ ] " },
-  { label: "اقتباس", insert: "> " },
-  { label: "فاصل", insert: "---\n" },
-];
-
 const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 
 const HEADINGS = [
-  { label: "عنوان ١", prefix: "# ", className: "text-xl font-bold" },
-  { label: "عنوان ٢", prefix: "## ", className: "text-lg font-bold" },
-  { label: "عنوان ٣", prefix: "### ", className: "font-bold" },
+  { label: "عنوان 1", prefix: "# ", className: "text-xl font-bold" },
+  { label: "عنوان 2", prefix: "## ", className: "text-lg font-bold" },
+  { label: "عنوان 3", prefix: "### ", className: "font-bold" },
   { label: "نص عادي", prefix: "", className: "" },
 ];
 
@@ -88,11 +86,18 @@ export default function NoteEditorImpl({
   initialTitle,
   initialMd,
   backlinks,
+  initialPublic,
+  askPublish,
+  models,
 }: {
   noteId: string;
   initialTitle: string;
   initialMd: string;
   backlinks: { id: string; title: string }[];
+  initialPublic: boolean;
+  /** Arrived from "publish as a theme": the question is already open. */
+  askPublish: boolean;
+  models: ChatModel[];
 }) {
   const router = useRouter();
   const refreshNotes = useRefreshNotes();
@@ -103,6 +108,12 @@ export default function NoteEditorImpl({
   const [status, setStatus] = useState<Status>("saved");
   const [picker, setPicker] = useState<Collection | null>(null);
   const [pane, setPane] = useState(true);
+  const [published, setPublished] = useState(initialPublic);
+  const [confirming, setConfirming] = useState(askPublish && !initialPublic);
+  const [publishing, setPublishing] = useState(false);
+  const [askSlot, setAskSlot] = useState<HTMLElement | null>(null);
+  const [editsLeft, setEditsLeft] = useState<Edit[]>([]);
+  const againRef = useRef(false); // "another request": clears the suggestions but keeps the prompt
   const insertAt = useRef<number | null>(null);
   // Cards render through portals into CodeMirror's widget elements, so they keep
   // this tree's router, theme and tooltip context.
@@ -223,36 +234,6 @@ export default function NoteEditorImpl({
     return { from: m.from, options, filter: false };
   }
 
-  function slashSource(ctx: CompletionContext) {
-    const m = ctx.matchBefore(/(?:^|\s)\/[^\s/]*$/);
-    if (!m) return null;
-    const from = m.from + m.text.indexOf("/");
-    const q = m.text.slice(m.text.indexOf("/") + 1).toLowerCase();
-    const options: Completion[] = [
-      ...SLASH_COMMANDS.map((c) => ({
-        label: c.title,
-        detail: "مصدر",
-        aliases: [c.title, ...c.aliases],
-        apply: (v: EditorView, _c: Completion, f: number, t: number) => {
-          v.dispatch({ changes: { from: f, to: t } });
-          insertAt.current = f;
-          setPicker(c.collection);
-        },
-      })),
-      ...FORMAT_COMMANDS.map((c) => ({
-        label: c.label,
-        aliases: [c.label],
-        apply: (v: EditorView, _c: Completion, f: number, t: number) => {
-          const l = v.state.doc.lineAt(f);
-          const rest = (v.state.sliceDoc(l.from, f) + v.state.sliceDoc(t, l.to)).trim();
-          const text = c.insert + rest;
-          v.dispatch({ changes: { from: l.from, to: l.to, insert: text }, selection: { anchor: l.from + text.length } });
-        },
-      })),
-    ].filter((o) => !q || o.aliases.some((a) => a.toLowerCase().startsWith(q)));
-    return { from, options, filter: false };
-  }
-
   // The editor is created once per note (the page keys this component by id).
   useEffect(() => {
     const v = new EditorView({
@@ -271,10 +252,20 @@ export default function NoteEditorImpl({
           EditorView.lineWrapping,
           EditorView.perLineTextDirection.of(true),
           EditorView.contentAttributes.of({ dir: "rtl", "aria-label": "نص الملاحظة" }),
-          placeholder("اكتب هنا… استخدم / لإدراج آية أو حديث، و [[ لربط ملاحظة"),
+          placeholder("اكتب / للأوامر، أو اسأل الإمام"),
           livePreview,
           citationCards(mountCite),
-          autocompletion({ override: [linkSource, slashSource], icons: false }),
+          noteCompletions([
+            linkSource,
+            slashSource(
+              (v, at) => v.dispatch({ effects: setAsk.of(at) }),
+              (collection, at) => {
+                insertAt.current = at;
+                setPicker(collection);
+              },
+            ),
+          ]),
+          imamEdits(setAskSlot),
           EditorView.domEventHandlers({
             mousedown: (e) => {
               const el = (e.target as HTMLElement).closest<HTMLElement>("[data-note],[data-href]");
@@ -286,6 +277,7 @@ export default function NoteEditorImpl({
             },
           }),
           EditorView.updateListener.of((u) => {
+            setEditsLeft(pendingEdits(u.state));
             if (!u.docChanged) return;
             const text = u.state.doc.toString();
             setMd(text);
@@ -323,6 +315,73 @@ export default function NoteEditorImpl({
     v.focus();
   }
 
+  function saveNow() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setStatus("saving");
+    chain.current = chain.current.then(() => flush());
+  }
+
+  async function publish(next: boolean) {
+    if (next && (!title.trim() || !md.trim())) {
+      toast.info("اكتب عنوانًا ونصًا قبل النشر");
+      return;
+    }
+    setPublishing(true);
+    // in line with the saves; carries the text, so what goes public is what is on screen
+    const body = next ? { title, md, visibility: "public" } : { visibility: "private" };
+    const request = chain.current.then(() =>
+      fetch(`/api/notes/${noteId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }).catch(() => null),
+    );
+    chain.current = request.then(() => {});
+    const r = await request;
+    setPublishing(false);
+    if (!r?.ok) {
+      toast.error(next ? "تعذّر النشر. أعد المحاولة" : "تعذّر إلغاء النشر. أعد المحاولة");
+      return;
+    }
+    setPublished(next);
+    setConfirming(false);
+    if (!next) {
+      toast.success("أُلغي النشر، ولا يراها الآن غيرك");
+      return;
+    }
+    toast.success("نُشرت الملاحظة في المواضيع", {
+      action: { label: "افتح الموضوع", onClick: () => router.push(`/themes/articles/${noteId}`) },
+    });
+  }
+
+  function closeAsk() {
+    const v = view.current;
+    if (!v) return;
+    v.dispatch({ effects: [setEdits.of([]), setAsk.of(null)] });
+    v.focus();
+  }
+  function settle(accept: boolean) {
+    if (view.current) resolveAll(view.current, accept);
+  }
+  // the last suggestion was answered: put the prompt away
+  const hadEdits = useRef(false);
+  useEffect(() => {
+    if (hadEdits.current && !editsLeft.length && !againRef.current) closeAsk();
+    hadEdits.current = editsLeft.length > 0;
+    againRef.current = false;
+  }, [editsLeft]);
+
+  function onAnswer(answer: string, kind: AskKind): boolean {
+    const v = view.current;
+    const at = v && askPosition(v.state);
+    if (at == null) return false;
+    const doc = v.state.doc.toString();
+    const edits = planEdits(answer, at, kind === "rewrite" ? paragraphBefore(doc, at) : null);
+    v.dispatch({ effects: setEdits.of(edits) });
+    return edits.length > 0;
+  }
+
   function exportFile() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([exportMarkdown(title, md)], { type: "text/markdown" }));
@@ -333,8 +392,16 @@ export default function NoteEditorImpl({
 
   const heads = useMemo(() => outline(md), [md]);
   const refs = useMemo(() => extractRefs(md).citations, [md]);
+  const sources = useMemo(
+    () =>
+      [...md.matchAll(CITE_TAG_RE)].flatMap(([, kind, raw]) => {
+        const { id, ...attrs } = readAttrs(raw);
+        return id ? [describeCitation(kind, id, attrs).source || id] : [];
+      }),
+    [md],
+  );
   const words = useMemo(() => wordCount(md), [md]);
-  const fmt = (n: number) => n.toLocaleString("ar-EG");
+  const fmt = (n: number) => n.toLocaleString("ar-EG-u-nu-latn");
 
   function jump(lineNo: number) {
     const v = view.current;
@@ -422,8 +489,59 @@ export default function NoteEditorImpl({
                   className="hidden lg:inline-flex"
                   onClick={() => setPane((p) => !p)}
                 />
+                {/* sticky: on a phone the toolbar scrolls and this must stay in view */}
+                {published ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="sticky end-0 bg-background text-primary" disabled={publishing}>
+                        <Upload data-icon="inline-start" /> منشور
+                        <ChevronDown className="size-3 opacity-60" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <Link href={`/themes/articles/${noteId}`}>افتح الموضوع</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => publish(false)}>إلغاء النشر</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="sticky end-0 bg-background text-muted-foreground hover:text-foreground"
+                    aria-expanded={confirming}
+                    title="انشر الملاحظة في المواضيع"
+                    onClick={() => setConfirming((c) => !c)}
+                  >
+                    <Upload data-icon="inline-start" /> نشر
+                  </Button>
+                )}
               </div>
             </div>
+            {confirming && (
+              <div
+                role="group"
+                aria-label="تأكيد النشر"
+                className="-mt-4 mb-6 flex flex-wrap items-center gap-2 rounded-xl border bg-muted px-4 py-3"
+              >
+                <p className="min-w-50 flex-1 text-sm">ستُنشر هذه الملاحظة باسمك ويراها الجميع. هل تريد نشرها؟</p>
+                <Button size="sm" className="px-3.5" disabled={publishing} onClick={() => publish(true)}>
+                  نعم، انشر
+                </Button>
+                <Button size="sm" variant="outline" className="bg-background" onClick={() => setConfirming(false)}>
+                  إلغاء
+                </Button>
+              </div>
+            )}
+            {status === "error" && (
+              <ErrorCard
+                className="mb-6"
+                message="تعذّر الحفظ، نعيد المحاولة تلقائيًا"
+                action="احفظ الآن"
+                onAction={saveNow}
+              />
+            )}
             <input
               value={title}
               onChange={(e) => {
@@ -439,9 +557,30 @@ export default function NoteEditorImpl({
               placeholder="بلا عنوان"
               aria-label="عنوان الملاحظة"
               dir="auto"
-              className="mb-4 w-full bg-transparent text-[2rem] leading-tight font-bold outline-none placeholder:text-muted-foreground/50"
+              className="mb-4 w-full bg-transparent text-[2rem] leading-tight font-bold outline-none placeholder:text-muted-foreground"
             />
             <div ref={host} className="note-editor" />
+            {editsLeft.length > 0 && (
+              <div className="pointer-events-none sticky bottom-4 z-10 flex justify-center">
+                <div
+                  role="group"
+                  aria-label="تعديلات الإمام"
+                  className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-xl border bg-popover py-1.5 ps-3 pe-1.5 text-[13px] shadow-lg"
+                >
+                  <span>تعديلات الإمام</span>
+                  <span dir="ltr" className="font-mono">
+                    <span className="text-(--grade-sahih-fg)">+{editsLeft.length}</span>{" "}
+                    <span className="text-destructive">−{editsLeft.filter((e) => e.to > e.from).length}</span>
+                  </span>
+                  <Button variant="outline" size="sm" className="h-7 shadow-none" onClick={() => settle(false)}>
+                    رفض الكل
+                  </Button>
+                  <Button size="sm" className="h-7" onClick={() => settle(true)}>
+                    قبول الكل
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -483,9 +622,9 @@ export default function NoteEditorImpl({
             </PaneSection>
             <PaneSection title={`المصادر · ${fmt(refs.length)}`}>
               {refs.length ? (
-                refs.map((c) => (
-                  <p key={c.blockId} className="truncate px-2 py-1 font-mono text-xs text-muted-foreground" dir="ltr">
-                    {c.ref}
+                sources.map((label, i) => (
+                  <p key={i} className="truncate px-2 py-1 text-muted-foreground" dir="auto">
+                    {label}
                   </p>
                 ))
               ) : (
@@ -500,7 +639,7 @@ export default function NoteEditorImpl({
         <span>{fmt(backlinks.length)} إشارات</span>
         <span>{fmt(words)} كلمة</span>
         <span role="status" className={status === "error" ? "text-destructive" : undefined}>
-          {status === "saving" ? "جارٍ الحفظ…" : status === "error" ? "تعذّر الحفظ، نعيد المحاولة" : "محفوظ"}
+          {status === "saving" ? "جارٍ الحفظ…" : status === "error" ? "تعذّر الحفظ" : "محفوظ"}
         </span>
       </footer>
 
@@ -519,6 +658,27 @@ export default function NoteEditorImpl({
           el.dataset.card,
         ),
       )}
+      {askSlot &&
+        createPortal(
+          <AskImam
+            models={models}
+            title={title}
+            getNote={() => {
+              const { doc } = view.current!.state;
+              const at = askPosition(view.current!.state) ?? doc.length;
+              return [doc.sliceString(0, at), doc.sliceString(at)];
+            }}
+            canRewrite={!!view.current && !!paragraphBefore(md, askPosition(view.current.state) ?? 0)}
+            reviewing={editsLeft.length > 0}
+            onAnswer={onAnswer}
+            onAgain={() => {
+              againRef.current = true;
+              settle(false);
+            }}
+            onClose={closeAsk}
+          />,
+          askSlot,
+        )}
       <CitationPicker
         key={picker ?? "closed"}
         collection={picker}
@@ -575,12 +735,12 @@ function ToolButton({
 function PaneSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mb-5">
-      <h2 className="mb-1 px-2 text-xs font-bold text-muted-foreground">{title}</h2>
+      <h2 className="mb-1 px-2 text-[13px] font-medium text-muted-foreground">{title}</h2>
       {children}
     </section>
   );
 }
 
 const Empty = ({ children }: { children: React.ReactNode }) => (
-  <p className="px-2 py-1 text-xs text-muted-foreground">{children}</p>
+  <p className="px-2 py-1 text-muted-foreground">{children}</p>
 );
