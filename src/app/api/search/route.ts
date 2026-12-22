@@ -32,6 +32,7 @@ type SearchBody = {
   top_k?: unknown;
   rerank_pool?: unknown;
   pool?: unknown;
+  rerank?: unknown;
   filters?: unknown;
 };
 
@@ -142,7 +143,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const endpoint = `${backendUrl.replace(/\/$/, "")}/search/${method}_search`;
+  // Only sparse search can skip the reranker (the note editor's source picker).
+  const skipRerank = method === "sparse" && body.rerank === false;
+  const endpoint = `${backendUrl.replace(/\/$/, "")}/search/${method}_search${skipRerank ? "?rerank=false" : ""}`;
 
   try {
     const response = await fetch(endpoint, {
