@@ -24,7 +24,7 @@ export type ChatMessage =
       startedAt: number;
       durationMs?: number;
     }
-  | { type: "message"; role: "user" | "assistant"; id?: string; content: string };
+  | { type: "message"; role: "user" | "assistant"; id?: string; content: string; error?: true };
 
 export type ChatStep = Extract<ChatMessage, { type: "tool" | "thinking" }>;
 export type ChatItem = Extract<ChatMessage, { type: "message" }> | ChatStep[];
@@ -51,7 +51,8 @@ export const currentStep = (steps: ChatStep[]): ChatStep =>
 export const errorMessage = (detail?: string): ChatMessage => ({
   type: "message",
   role: "assistant",
-  content: detail ? `حدث خطأ: ${detail}` : "حدث خطأ في الاتصال. حاول مرة أخرى.",
+  content: detail ? `حدث خطأ: ${detail}` : "حدث خطأ في الاتصال. أعد إرسال السؤال",
+  error: true,
 });
 
 /**

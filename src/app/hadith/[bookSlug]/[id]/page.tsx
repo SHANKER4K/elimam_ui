@@ -14,7 +14,7 @@ import { ArrowRight, ArrowLeft } from "lucide-react";
 import { HadithDetailActions } from "./hadith-detail-actions";
 import { NoteBacklinks } from "@/components/notebook/notebook";
 import { HADITH_SLUG_TO_KEY } from "@/lib/notes";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ReaderNav } from "@/components/breadcrumbs";
 import { CreativeWorkJsonLd } from "@/components/structured-data";
 import { SITE_URL, truncate, hadithTitle } from "@/lib/seo";
 
@@ -73,32 +73,16 @@ export default async function HadithDetailPage({
         author="Elimam"
         url={`${SITE_URL}/hadith/${bookSlug}/${hadithId}`}
       />
-      <div className="mb-6">
-        <Breadcrumbs
-          items={[
-            { label: "الأحاديث النبوية", href: "/hadith" },
-            { label: hadith.bookNameAr, href: `/hadith/${bookSlug}` },
-            { label: `حديث رقم ${hadith.number}` },
-          ]}
-        />
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`/hadith/${bookSlug}`}>
-            <ArrowRight data-icon="inline-start" />
-            العودة إلى {hadith.bookNameAr}
-          </Link>
-        </Button>
-      </div>
+      <ReaderNav items={[{ label: hadith.bookNameAr, href: `/hadith/${bookSlug}` }, { label: `حديث رقم ${hadith.number}` }]} />
 
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="text-center">
           <h1 className="font-arabic text-2xl font-bold mb-2">
             {hadith.bookNameAr}
           </h1>
-          <p className="text-muted-foreground text-sm">{hadith.bookNameEn}</p>
           {hadith.chapterNameAr && (
             <p className="text-muted-foreground text-sm mt-1">
               {hadith.chapterNameAr}
-              {hadith.chapterNameEn && ` — ${hadith.chapterNameEn}`}
             </p>
           )}
         </div>
@@ -128,12 +112,12 @@ export default async function HadithDetailPage({
                   {sanad}
                 </p>
               )}
-              <p className="font-semibold">{matn}</p>
+              <p className="font-bold">{matn}</p>
             </div>
 
             {hadith.textEn && (
               <div dir="ltr" className="border-t pt-4">
-                <p className="text-sm text-muted-foreground mb-1 font-semibold">
+                <p className="text-sm text-muted-foreground mb-1 font-medium">
                   English
                 </p>
                 <p className="text-sm leading-relaxed">{hadith.textEn}</p>
@@ -142,7 +126,7 @@ export default async function HadithDetailPage({
 
             {hadith.sharh && (
               <div className="border-t pt-4">
-                <p className="text-sm text-muted-foreground mb-1 font-semibold">
+                <p className="text-sm text-muted-foreground mb-1 font-medium">
                   الشرح
                 </p>
                 <p className="font-arabic text-sm leading-relaxed">

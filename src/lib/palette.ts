@@ -11,7 +11,7 @@ export const PALETTE_PAGES: PalettePage[] = [
   { href: "/quran", label: "القرآن", aliases: "quran" },
   { href: "/hadith", label: "الحديث", aliases: "hadith" },
   { href: "/themes", label: "المواضيع", aliases: "themes topics" },
-  { href: "/search", label: "البحث المتقدم", aliases: "search" },
+  { href: "/search", label: "البحث", aliases: "search" },
   { href: "/notes", label: "ملاحظاتي", aliases: "notes" },
   { href: "/favorites", label: "المفضلة", aliases: "favorites" },
   { href: "/about", label: "عن المنصة", aliases: "about" },
@@ -20,7 +20,7 @@ export const PALETTE_PAGES: PalettePage[] = [
 ];
 
 // Drop tashkeel/tatweel and fold alef, so "القران" finds "القرآن".
-function fold(s: string): string {
+export function fold(s: string): string {
   return s
     .toLowerCase()
     .replace(/[ً-ٰٟـ]/g, "")

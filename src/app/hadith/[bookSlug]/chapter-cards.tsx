@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { useReadingProgress } from "@/lib/reading-progress";
 import { Progress } from "@/components/ui/progress";
+import { countOf } from "@/lib/format";
 import { ChevronLeft } from "lucide-react";
 interface ChapterInfo {
   id: number;
@@ -37,23 +38,22 @@ export function ChapterCards({ bookSlug, chapters }: ChapterCardsProps) {
               <CardContent className="p-4 flex items-center gap-4">
                 {/* Right: remaining count */}
                 <div className="shrink-0 size-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <span className="text-sm font-bold text-primary tabular-nums">
+                  <span className="text-sm font-medium text-primary tabular-nums">
                     {chapter.order}
                   </span>
                 </div>
 
                 {/* Center: chapter title */}
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-arabic text-base font-semibold truncate">
+                  <h3 className="font-arabic text-base font-medium truncate">
                     {chapter.nameAr}
                   </h3>
                   <p className="text-xs text-muted-foreground truncate">
-                    {chapter.hadithCount}{" "}
-                    {chapter.hadithCount > 10 ? "حديث" : "احاديث"}
+                    {countOf(chapter.hadithCount, "حديث", "حديثان", "أحاديث")}
                   </p>
                 </div>
                 <div className="group-hover:-translate-x-1 transition duration-300">
-                  <ChevronLeft color="#77767b" />
+                  <ChevronLeft className="text-muted-foreground" />
                 </div>
               </CardContent>
               {/* Bottom: progress bar */}

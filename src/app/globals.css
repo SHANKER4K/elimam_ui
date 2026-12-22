@@ -320,10 +320,46 @@ h1 {
 .note-editor .cm-cite { padding: 6px 0; line-height: normal; }
 .note-workspace .cm-tooltip.cm-tooltip-autocomplete {
   background: var(--popover); color: var(--popover-foreground);
-  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
-  font-family: var(--font-sans); font-size: 14px;
+  border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-lg);
+  font-family: var(--font-sans); font-size: 14px; width: min(310px, calc(100vw - 32px));
 }
-.note-workspace .cm-tooltip-autocomplete > ul { font-family: inherit; max-height: 16rem; }
-.note-workspace .cm-tooltip-autocomplete > ul > li { padding: 4px 10px; }
-.note-workspace .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--accent); color: var(--foreground); }
-.note-workspace .cm-completionDetail { color: var(--muted-foreground); font-style: normal; margin-inline-start: 0.5em; }
+.note-workspace .cm-tooltip-autocomplete::after {
+  content: "↑↓ تنقّل   ↵ إدراج   Esc إغلاق"; display: block; white-space: pre; padding: 6px 12px;
+  border-top: 1px solid var(--border); background: var(--muted); font-size: 13px; color: var(--muted-foreground);
+}
+.note-workspace .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: inherit; max-height: 20rem; padding: 4px; max-width: none; }
+.note-workspace .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border-radius: 6px;
+}
+.note-workspace .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--muted); color: var(--foreground); }
+.note-workspace .cm-tooltip.cm-tooltip-autocomplete > ul > completion-section {
+  display: block; border: 0; padding: 6px 8px 4px; font-size: 13px; font-weight: 500; color: var(--muted-foreground); opacity: 1;
+}
+.note-workspace .cm-completionLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.note-workspace .cm-completionDetail { direction: ltr; margin: 0; font-family: var(--font-mono); font-size: 13px; font-style: normal; color: var(--muted-foreground); }
+.note-workspace .cm-slash-icon {
+  width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round; color: var(--muted-foreground);
+}
+.note-workspace .cm-slash-ask { color: var(--primary); }
+.note-workspace .cm-tooltip-autocomplete > ul > li.cm-slash-none { background: none; justify-content: center; text-align: center; color: var(--muted-foreground); padding-block: 20px; }
+
+/* The Imam's suggestions: red goes, green comes. */
+.note-editor .cm-imam-old {
+  margin-inline: -12px; padding-inline: 9px 12px; border-inline-start: 3px solid var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 10%, transparent); color: var(--destructive); text-decoration: line-through;
+}
+.note-editor .cm-imam-edit { padding-bottom: 8px; }
+.note-editor .cm-imam-new {
+  margin-inline: -12px; padding-block: 2px; padding-inline: 9px 12px;
+  border-inline-start: 3px solid var(--grade-sahih-fg); background: var(--grade-sahih-bg);
+}
+.note-editor .cm-imam-new > div { min-height: 1.8em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-editor .cm-imam-quote { padding-inline-start: 12px; border-inline-start: 2px solid var(--border); font-family: var(--font-quote); font-size: 20px; line-height: 2; }
+.note-editor .cm-imam-actions { display: flex; justify-content: flex-end; gap: 4px; margin: 4px -12px 0; }
+.note-editor .cm-imam-actions button {
+  height: 28px; padding-inline: 10px; border-radius: 6px; font: 500 13px var(--font-sans); cursor: pointer;
+}
+.note-editor .cm-imam-actions button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.note-editor .cm-imam-reject { border: 1px solid var(--border); background: var(--background); color: var(--destructive); }
+.note-editor .cm-imam-accept { background: var(--grade-sahih-fg); color: var(--background); }

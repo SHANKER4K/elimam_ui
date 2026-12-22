@@ -70,6 +70,39 @@ export function noteMarkdown(doc: unknown): string {
   return typeof md === "string" ? md : "";
 }
 
+/**
+ * A chat answer as note Markdown. The model may write a citation tag inside a
+ * sentence or over several lines; a note renders it only alone on one line.
+ */
+export function answerMarkdown(answer: string): string {
+  return answer
+    .replace(
+      /[ \t]*<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([\s\S]*?)<\/\1>[ \t]*/g,
+      (_m, kind: string, attrs: string, quote: string) =>
+        `\n\n<${kind}${attrs.replace(/\s+/g, " ")}>${quote.replace(/\s+/g, " ").trim()}</${kind}>\n\n`,
+    )
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** The first words of a note as plain text, for a list. `md` may be cut anywhere. */
+export function excerpt(md: string, max = 200): string {
+  const text = md
+    .replace(CITE_TAG_RE, " ")
+    .replace(/<\/?[a-z][^>]*(>|$)/gi, " ")
+    .replace(NOTE_LINK_RE, (_m, target: string, label?: string) => label ?? target)
+    .replace(/!?\[([^\]\n]*)\]\([^)\s]*\)/g, "$1")
+    .replace(/^\s*(#{1,6}|>|[-*]( \[[ x]\])?|\d+\.)\s+/gm, "")
+    .replace(/[*_~`]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+}
+
+/** [[links]] as plain words: the notes they open are the author's own. */
+export const unlinkNotes = (md: string) =>
+  md.replace(NOTE_LINK_RE, (_m, target: string, label?: string) => label ?? target);
+
 export type ExtractedCitation = {
   blockId: string;
   ref: string;

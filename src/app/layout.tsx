@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Amiri, Amiri_Quran, Tajawal } from "next/font/google";
 import { ThemeProvider } from "next-themes";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { DirectionProvider } from "@/components/ui/direction";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
@@ -16,7 +16,7 @@ import { Providers } from "@/components/providers";
 const tajawal = Tajawal({
   variable: "--font-tajawal",
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700", "800"],
+  weight: ["400", "500", "700"],
 });
 
 // Hadith, athar, tafsir and other quoted text. The Quran keeps Amiri Quran.
@@ -124,16 +124,17 @@ export default function RootLayout({
             <ReadingProgressProvider>
               <FavoritesProvider>
                 {/* 17rem = the design's 272px sidebar */}
-                <SidebarProvider style={{ "--sidebar-width": "17rem" } as React.CSSProperties}>
+                <SidebarProvider defaultOpen={false} style={{ "--sidebar-width": "17rem" } as React.CSSProperties}>
                   <TooltipProvider>
                     <AppSidebar />
-                    <SidebarInset>
+                    {/* closed: keep page content clear of the floating sidebar button */}
+                    <SidebarInset className="transition-[padding] duration-200 ease-linear md:peer-data-[state=collapsed]:ps-12">
                       <MobileTopbar />
                       {children}
                     </SidebarInset>
                     <CommandPalette />
                   </TooltipProvider>
-                  <Toaster position="top-center" dir="rtl" />
+                  <Toaster position="top-center" dir="rtl" toastOptions={{ className: "font-sans!" }} />
                 </SidebarProvider>
               </FavoritesProvider>
             </ReadingProgressProvider>

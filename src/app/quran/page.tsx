@@ -19,7 +19,7 @@ export default async function QuranPage() {
 
       <div className="mt-6 mb-8">
         <p className="text-xs text-muted-foreground font-medium mb-1 tabular-nums">١١٤ سورة</p>
-        <h1 className="font-arabic text-4xl md:text-5xl font-extrabold tracking-tight text-foreground">
+        <h1 className="text-[2rem] leading-snug font-bold">
           القرآن الكريم
         </h1>
       </div>

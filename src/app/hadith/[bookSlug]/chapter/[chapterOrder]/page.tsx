@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { getBookBySlug, getChaptersByBookSlug } from "@/lib/hadith";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ReaderNav } from "@/components/breadcrumbs";
 import { SITE_URL, SITE_NAME } from "@/lib/seo";
 import { ChapterReader } from "./chapter-reader";
 
@@ -48,27 +45,12 @@ export default async function ChapterPage({ params }: ChapterPageProps) {
 
   return (
     <main className="flex-1 container mx-auto px-4 py-8">
-      <div className="mb-6">
-        <Breadcrumbs
-          items={[
-            { label: "الأحاديث النبوية", href: "/hadith" },
-            { label: book.nameAr, href: `/hadith/${bookSlug}` },
-            { label: chapter.nameAr },
-          ]}
-        />
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`/hadith/${bookSlug}`}>
-            <ArrowRight data-icon="inline-start" />
-            العودة إلى {book.nameAr}
-          </Link>
-        </Button>
-      </div>
+      <ReaderNav items={[{ label: book.nameAr, href: `/hadith/${bookSlug}` }, { label: chapter.nameAr }]} />
 
       <ChapterReader
         bookSlug={bookSlug}
         chapterOrder={order}
         chapterNameAr={chapter.nameAr}
-        chapterNameEn={chapter.nameEn ?? ""}
         hadithCount={chapter.hadithCount}
         prevChapter={
           prevChapter

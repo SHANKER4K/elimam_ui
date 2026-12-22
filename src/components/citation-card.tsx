@@ -26,6 +26,8 @@ export type CitationProps = CitationAttrs & {
   grade?: string;
   /** Set inside a note: shows "remove from note". */
   onRemove?: () => void;
+  /** Set in an article: a person wrote the tag, so the text is not vouched for as the database's. */
+  byAuthor?: boolean;
   children?: ReactNode;
 };
 
@@ -44,11 +46,11 @@ function flatten(children: ReactNode): string {
  * markdown renderer may place it inside a paragraph.
  */
 export function CitationCard(props: CitationProps) {
-  const { kind, id, match, onRemove } = props;
+  const { kind, id, match, onRemove, byAuthor } = props;
   const text = flatten(props.children).trim();
   if (!text) return null;
 
-  const { ref, source, href, copySuffix } = describeCitation(kind, id, props);
+  const { source, href, copySuffix } = describeCitation(kind, id, props);
   const grade = citationGrade(kind, props.grade);
   const caution = grade && GRADE_CAUTION[grade];
   // about a third of the index is ungraded, so that warning stays quiet
@@ -62,19 +64,14 @@ export function CitationCard(props: CitationProps) {
     >
       <span
         className={cn(
-          "flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-2 text-2xs text-muted-foreground",
+          "flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-2 text-[13px] text-muted-foreground",
           loud && "border-(--caution-border) bg-(--caution-bg) text-(--caution-fg)",
         )}
       >
-        <span className="inline-flex items-center gap-1 font-bold">
+        <span className="inline-flex items-center gap-1 font-medium">
           {loud ? <TriangleAlert className="size-3.5" /> : <Library className="size-3.5" />}
-          نصٌّ من القاعدة
+          {byAuthor ? "نصٌّ نقله الكاتب" : "نصٌّ من القاعدة"}
         </span>
-        {ref && (
-          <span dir="ltr" className="min-w-0 font-mono break-all">
-            {ref}
-          </span>
-        )}
         {match === "fuzzy" && <span>تطابق تقريبي</span>}
         <span className="ms-auto">
           {grade ? (
@@ -90,7 +87,7 @@ export function CitationCard(props: CitationProps) {
       </span>
 
       {source && (
-        <span className="block px-4 pt-3 text-xs font-bold text-muted-foreground">
+        <span className="block px-4 pt-3 text-[13px] font-medium text-muted-foreground">
           {source}
         </span>
       )}
@@ -125,11 +122,11 @@ export function CitationCard(props: CitationProps) {
           <Button asChild variant="secondary" size="sm">
             {href.startsWith("http") ? (
               <a href={href} target="_blank" rel="noopener noreferrer">
-                افتح في sunnah.com
+                افتح الحديث
                 <ExternalLink data-icon="inline-end" />
               </a>
             ) : (
-              <Link href={href}>افتح في المكتبة</Link>
+              <Link href={href}>افتح الآية</Link>
             )}
           </Button>
         )}

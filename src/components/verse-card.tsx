@@ -26,7 +26,7 @@ export function VerseCard({
   tafsirText,
   surahName,
   surahNumber,
-  fontSize = 28,
+  fontSize = 32,
 }: VerseCardProps) {
   const [showTafsir, setShowTafsir] = useState(false);
   const { toggleFavorite, isFavorite } = useFavorites();
@@ -47,7 +47,7 @@ export function VerseCard({
         </div>
       </Link>
 
-      <div className="flex items-center gap-1 mt-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150">
+      <div className="flex items-center gap-1 mt-3">
         <FavoriteButton
           isFavorited={isFavorite(`ayah-${surahNumber}-${verseNumber}`)}
           onToggle={() =>

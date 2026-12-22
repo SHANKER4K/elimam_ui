@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 // import { apiKeyPlugin } from "@/lib/auth/api-key-plugin";
 import { adminPlugin } from "@/lib/auth/admin-plugin";
+import { adminArabic, authArabic } from "@/lib/auth/arabic";
 // import { deleteUserPlugin } from "@/lib/auth/delete-user-plugin";
 // import { magicLinkPlugin } from "@/lib/auth/magic-link-plugin";
 // import { multiSessionPlugin } from "@/lib/auth/multi-session-plugin";
@@ -16,7 +17,6 @@ import { adminPlugin } from "@/lib/auth/admin-plugin";
 import { authClient } from "@/lib/auth-client";
 import { getQueryClient } from "@/lib/query-client";
 import { AuthProvider } from "@/components/auth/auth-provider";
-import { Toaster } from "@/components/ui/sonner";
 
 export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -27,13 +27,14 @@ export function Providers({ children }: { children: ReactNode }) {
       <AuthProvider
         authClient={authClient}
         redirectTo="/settings/account"
+        localization={authArabic}
         emailAndPassword={{ requireEmailVerification: false }}
         navigate={({ to, replace }) =>
           replace ? router.replace(to) : router.push(to)
         }
         plugins={
           [
-            adminPlugin(),
+            adminPlugin({ localization: adminArabic }),
             // usernamePlugin({
             // usernamePrefix: "@",
             // localization: { usernamePlaceholder: "username" },
@@ -53,8 +54,6 @@ export function Providers({ children }: { children: ReactNode }) {
         Link={Link}
       >
         {children}
-
-        <Toaster />
       </AuthProvider>
     </QueryClientProvider>
   );

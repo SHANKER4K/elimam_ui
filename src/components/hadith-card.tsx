@@ -77,8 +77,7 @@ export function HadithCard({
         </div>
       )}
 
-      {/* Action bar — always visible mobile, hover desktop */}
-      <div className="flex items-center gap-1 mt-4 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150">
+      <div className="flex items-center gap-1 mt-4">
         <FavoriteButton
           isFavorited={isFavorite(`hadith-${hadithId}`)}
           onToggle={() =>

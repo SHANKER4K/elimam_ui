@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { answerMarkdown } from "@/lib/notes";
 import type { FolderRow, NoteRow } from "@/lib/notes-tree";
 
 export type { FolderRow, NoteRow };
@@ -69,4 +70,39 @@ export function useCreateNote() {
     }
   }
   return { create, busy };
+}
+
+/** Turns a chat answer into a note; resolves to its id, or null after telling the user it failed. */
+export function useSaveAnswer() {
+  const refresh = useRefreshNotes();
+  const [busy, setBusy] = useState(false);
+  async function save(question: string, answer: string): Promise<string | null> {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: question.replace(/\s+/g, " ").trim().slice(0, 200) }),
+      });
+      if (!r.ok) throw new Error();
+      const { id } = (await r.json()) as { id: string };
+      const saved = await fetch(`/api/notes/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ md: answerMarkdown(answer) }),
+      });
+      if (!saved.ok) {
+        await fetch(`/api/notes/${id}`, { method: "DELETE" }); // don't leave an empty note behind
+        throw new Error();
+      }
+      refresh();
+      return id;
+    } catch {
+      toast.error("تعذّر حفظ الإجابة في ملاحظاتك");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { save, busy };
 }

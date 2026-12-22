@@ -30,7 +30,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   return Response.json({ ...note, backlinks });
 }
 
-// PATCH { title?, md?, folderId? } — autosave and moves. Re-derives the citation/link index from
+// PATCH { title?, md?, folderId?, visibility? } — autosave and moves. Re-derives the citation/link index from
 // the Markdown in the same transaction so backlinks never drift from content.
 export async function PATCH(req: Request, { params }: Ctx) {
   const userId = await currentUserId();
@@ -42,7 +42,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (raw.length > MAX_DOC_BYTES) {
     return Response.json({ message: "Note too large" }, { status: 413 });
   }
-  let body: { title?: unknown; md?: unknown; doc?: unknown; folderId?: unknown };
+  let body: { title?: unknown; md?: unknown; doc?: unknown; folderId?: unknown; visibility?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
@@ -54,7 +54,12 @@ export async function PATCH(req: Request, { params }: Ctx) {
     return Response.json({ message: "md must be a string" }, { status: 400 });
   }
   const md = body.md as string | undefined;
+  const { visibility } = body;
+  if (visibility !== undefined && visibility !== "public" && visibility !== "private") {
+    return Response.json({ message: "visibility must be public or private" }, { status: 400 });
+  }
   const patch: Partial<typeof notes.$inferInsert> = { updatedAt: new Date() };
+  if (visibility) patch.visibility = visibility as "public" | "private";
   if (typeof body.title === "string") patch.title = body.title.slice(0, 500);
   const folderId = await folderTarget(body.folderId, userId);
   if (folderId === false) return Response.json({ message: "Unknown folder" }, { status: 400 });

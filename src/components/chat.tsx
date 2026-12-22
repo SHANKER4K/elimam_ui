@@ -3,14 +3,16 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from "react";
 import type { ChatStatus } from "ai";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
-import Link from "next/link";
+import { toast } from "sonner";
 
 import { useAuth, useSession } from "@better-auth-ui/react";
 import type { AppAuthClient } from "@/lib/auth-client";
@@ -41,7 +43,6 @@ import {
   ModelSelectorName,
   ModelSelectorTrigger,
 } from "@/components/ai-elements/model-selector";
-import { MessageResponse } from "@/components/ai-elements/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,17 +52,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from "@/components/ui/input-group";
-import {
-  Message,
-  MessageContent,
-  MessageFooter,
-} from "@/components/ui/message";
+import { Message, MessageContent } from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -70,7 +61,6 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tool, ToolLine } from "@/components/ui/tool";
 import {
@@ -85,8 +75,18 @@ import {
 } from "@/components/ui/trace";
 import { ArrowUp, Brain, ChevronDown, ListChecks, Square } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
+import { ErrorCard } from "@/components/error-card";
 import { formatToolDuration } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { citationsToPlainText, joinCitationLines } from "@/lib/citation";
+import { onQuestion, takeQuestion } from "@/lib/ask";
+import { rememberChat } from "@/components/chat-link";
+import { useSaveAnswer } from "@/components/notebook/use-notes";
+
+// Markdown, maths, diagrams and code highlighting are most of this page's
+// JavaScript and only answers need them.
+const loadMarkdown = () => import("@/components/ai-elements/message");
+const MessageResponse = dynamic(() => loadMarkdown().then((m) => m.MessageResponse), { ssr: false });
 
 export type ChatModel = {
   chef: string;
@@ -124,7 +124,7 @@ function ThinkingLine({ msg }: { msg: ThinkingItem }) {
       </TraceIcon>
       <TraceTitle>
         {streaming
-          ? "جارٍ التفكير..."
+          ? "جارٍ التفكير…"
           : duration
             ? `فكّر لمدة ${duration}`
             : "تفكير"}
@@ -208,6 +208,43 @@ function Steps({ steps, active }: { steps: ChatStep[]; active: boolean }) {
   );
 }
 
+/** What you can do with a finished answer. */
+function AnswerActions({ question, answer }: { question: string; answer: string }) {
+  const router = useRouter();
+  const { save, busy } = useSaveAnswer();
+  return (
+    <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={busy}
+        onClick={async () => {
+          const id = await save(question, answer);
+          if (!id) return;
+          toast.success("أُضيفت الإجابة إلى ملاحظاتك", {
+            action: { label: "افتح الملاحظة", onClick: () => router.push(`/notes/${id}`) },
+          });
+        }}
+      >
+        أضف إلى ملاحظاتي
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={busy}
+        onClick={async () => {
+          const id = await save(question, answer);
+          // the note opens with the publish question already asked
+          if (id) router.push(`/notes/${id}?publish=1`);
+        }}
+      >
+        انشر كموضوع
+      </Button>
+      <CopyButton text={citationsToPlainText(answer)} size="sm" />
+    </div>
+  );
+}
+
 export default function HomePage({ models }: { models: ChatModel[] }) {
   const router = useRouter();
   // The chat shown is the one in the URL (`/` = new chat, `/<uuid>` = that
@@ -227,6 +264,19 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
     models[0]?.variants[0] ?? "low",
   );
   const [modelSelectorOpen, setModelSelectorOpen] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Grow the box with the text; from the second line on it takes a row of its own.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const form = el.form;
+    if (!input) form?.removeAttribute("data-multiline");
+    el.style.height = "36px";
+    if (el.scrollHeight > 36) form?.setAttribute("data-multiline", "");
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  }, [input]);
 
   // The session whose messages are on screen; null = blank new chat. It is
   // set before our own first-send pushState, so that URL change is a no-op.
@@ -253,11 +303,13 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
     setMessages([]);
     setInput("");
     setStatus("ready");
+    setLoadingHistory(!!urlSessionId);
     if (!urlSessionId) return;
     fetchHistory(urlSessionId)
       .then((rows) => {
         // a slow answer for a chat we already left must not land here
         if (sessionIdRef.current !== urlSessionId) return;
+        setLoadingHistory(false);
         setMessages(
           rows
             .filter((r) => r.content !== null && r.role !== "system")
@@ -268,8 +320,13 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
             })),
         );
       })
-      .catch(() => {});
+      .catch(() => {
+        if (sessionIdRef.current === urlSessionId) setLoadingHistory(false);
+      });
   }, [urlSessionId]);
+
+  // "Back to the chat" on the reader pages returns to this conversation.
+  useEffect(() => rememberChat(urlSessionId), [urlSessionId]);
 
   // Leaving the chat page stops the answer instead of streaming into nothing.
   useEffect(() => () => agentRef.current?.abortRun(), []);
@@ -287,7 +344,7 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
     if (!userId) return;
     listMyProviders()
       .then(setMyProviders)
-      .catch(() => setMyProviders(null));
+      .catch(() => setMyProviders({ catalog: [], connections: [] }));
   }, [userId]);
 
   const selectedConnection = myProviders?.connections.find(
@@ -387,7 +444,10 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const text = input.trim();
+    submit(input.trim());
+  }
+
+  function submit(text: string) {
     if (!text || !userId || busy) return;
     setInput("");
 
@@ -414,7 +474,34 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
     runStream(text);
   }
 
+  // A question handed over by the ⌘K palette. Waits for the connections, which
+  // decide whether the model has a key. Runs after the URL effect above, so the
+  // previous chat is already cleared.
+  useEffect(() => {
+    const take = () => {
+      if (urlSessionId || !userId || !myProviders) return;
+      const text = takeQuestion();
+      if (!text) return;
+      if (models.length) submit(text);
+      else setInput(text);
+    };
+    take();
+    return onQuestion(take);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlSessionId, userId, myProviders]);
+
+  // Ask the last question again, without the error it ended in.
+  function retry() {
+    const last = messages.findLast((m) => m.type === "message" && m.role === "user");
+    if (last?.type !== "message" || busy) return;
+    setMessages((prev) => prev.filter((m) => !(m.type === "message" && m.error)));
+    setStatus("submitted");
+    runStream(last.content);
+  }
+
   function renderTurnItems(): ReactNode[] {
+    let question = "";
+    let answer = "";
     return groupSteps(messages).map((item, i, items) => {
       if (Array.isArray(item)) {
         return (
@@ -423,35 +510,38 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
           </MessageScrollerItem>
         );
       }
-      const msg = item;
-      const isUser = msg.role === "user";
+      const isUser = item.role === "user";
+      if (isUser) {
+        question = item.content;
+        answer = "";
+      } else if (!item.error) answer = `${answer}\n\n${item.content}`.trim();
+      const next = items[i + 1];
+      // an answer can come in several parts around its tool calls: the
+      // actions belong to all of it, below the last part
+      const turnEnds = next ? !Array.isArray(next) && next.role === "user" : !busy;
       return (
         <MessageScrollerItem
           key={i}
           messageId={String(i)}
           scrollAnchor={isUser}
         >
-          <Message align={isUser ? "end" : "start"}>
+          <Message>
             <MessageContent>
               {isUser ? (
-                <Bubble variant="muted" align="end">
+                <Bubble variant="muted">
                   {/* plain text: a typed citation tag must not look like a source */}
-                  <BubbleContent dir="auto" className="whitespace-pre-wrap">
-                    {msg.content}
+                  <BubbleContent dir="auto" className="px-3.5 whitespace-pre-wrap">
+                    {item.content}
                   </BubbleContent>
                 </Bubble>
+              ) : item.error ? (
+                <ErrorCard message={item.content} action="أعد الإرسال" onAction={next ? undefined : retry} />
               ) : (
                 <>
-                  <div className="max-w-xl leading-relaxed">
-                    <MessageResponse>{joinCitationLines(msg.content)}</MessageResponse>
+                  <div className="text-base leading-relaxed">
+                    <MessageResponse>{joinCitationLines(item.content)}</MessageResponse>
                   </div>
-                  <MessageFooter className="justify-end px-0 transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover/message:opacity-100">
-                    <CopyButton
-                      text={citationsToPlainText(msg.content.trim())}
-                      variant="ghost"
-                      size="icon"
-                    />
-                  </MessageFooter>
+                  {turnEnds && <AnswerActions question={question} answer={answer} />}
                 </>
               )}
             </MessageContent>
@@ -461,47 +551,26 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
     });
   }
 
+  const blank = messages.length === 0;
+
   return (
     <>
-      <main className="flex h-[calc(100svh-3rem)] flex-col md:h-svh">
-        {messages.length === 0 ? (
-          <div className="flex-1 overflow-y-auto px-4">
-            <div className="flex flex-col items-center justify-center flex-1 py-24 text-center gap-8">
-              {urlSessionId && (
-                <Link
-                  href="/"
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                  dir="rtl"
-                >
-                  ← محادثة جديدة
-                </Link>
-              )}
-              <div className="relative w-12 h-12 flex items-center justify-center mb-2">
-                <div className="absolute w-full h-px bg-primary/30" />
-                <div className="absolute h-full w-px bg-primary/30" />
-                <div className="size-3 rotate-45 bg-primary/20" />
-              </div>
-              <div className="flex flex-col items-center gap-3">
-                <h1 className="font-arabic text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
-                  ما الذي تريد أن تتعلمه؟
-                </h1>
-                <p className="text-muted-foreground text-sm max-w-xs leading-relaxed">
-                  اسأل عن آية أو حديث أو مسألة، وسأجيبك بمصادر من القرآن والسنة
-                </p>
-              </div>
-              <div className="flex flex-wrap justify-center gap-2 w-full max-w-lg">
-                {suggestedPrompts.map((prompt) => (
-                  <Button
-                    key={prompt}
-                    variant="outline"
-                    onClick={() => setInput(prompt)}
-                  >
-                    {prompt}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
+      <main
+        className={cn(
+          "flex h-[calc(100svh-3rem)] flex-col md:h-svh",
+          blank && !loadingHistory && "justify-center overflow-y-auto pt-8 pb-[10vh]",
+        )}
+      >
+        {blank ? (
+          loadingHistory ? (
+            <p role="status" className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
+              <Spinner /> جارٍ تحميل المحادثة…
+            </p>
+          ) : (
+            <h1 className="mx-auto mb-4 max-w-3xl px-4 text-center text-[1.75rem] leading-snug font-bold text-balance md:text-[2rem]">
+              ما الذي تريد أن تتعلمه؟
+            </h1>
+          )
         ) : (
           // mounted only with messages, so a loaded history opens at its end
           <MessageScrollerProvider autoScroll>
@@ -509,13 +578,13 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
               <MessageScrollerViewport>
                 <MessageScrollerContent className="mx-auto w-full max-w-3xl px-4 py-8">
                   {renderTurnItems()}
-                  {/* Skeleton only before the first visible activity of the
-                      turn; once thinking/tool/text arrives, that is the indicator. */}
+                  {/* Only before the first visible activity of the turn; once
+                      thinking/tool/text arrives, that is the indicator. */}
                   {status === "submitted" && (
-                    <MessageScrollerItem className="flex flex-col gap-3">
-                      <Skeleton className="h-4 w-3/4" />
-                      <Skeleton className="h-4 w-1/2" />
-                      <Skeleton className="h-20 w-full" />
+                    <MessageScrollerItem>
+                      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Spinner /> جارٍ التفكير…
+                      </p>
                     </MessageScrollerItem>
                   )}
                 </MessageScrollerContent>
@@ -525,52 +594,52 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
           </MessageScrollerProvider>
         )}
 
-        <div className="max-w-3xl mx-auto w-full px-4 pb-4 pt-2">
-          <form onSubmit={handleSubmit}>
-            <InputGroup className="rounded-2xl bg-card">
-              <InputGroupTextarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (
-                    e.key !== "Enter" ||
-                    e.shiftKey ||
-                    e.nativeEvent.isComposing
-                  )
-                    return;
-                  e.preventDefault();
-                  e.currentTarget.form?.requestSubmit();
-                }}
-                aria-label="سؤالك"
-                placeholder="اكتب سؤالك هنا..."
-                className="max-h-[200px] min-h-[44px]"
-              />
-              <InputGroupAddon align="block-end" className="flex-wrap">
+        <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-3">
+          <form
+            onSubmit={handleSubmit}
+            onFocus={loadMarkdown}
+            className="group/composer flex flex-wrap items-center gap-1 rounded-2xl border bg-background p-1.5 shadow-xs transition-[border-color,box-shadow] duration-150 has-[textarea:focus-visible]:border-ring has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-ring/25"
+          >
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key !== "Enter" ||
+                  e.shiftKey ||
+                  e.nativeEvent.isComposing
+                )
+                  return;
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }}
+              dir="auto"
+              aria-label="سؤالك"
+              placeholder="اسأل الإمام"
+              className="h-9 min-w-30 flex-1 resize-none bg-transparent px-2.5 py-1.5 text-start text-base leading-6 outline-none placeholder:text-muted-foreground group-data-multiline/composer:basis-full"
+            />
                 {models.length === 0 ? (
-                  <InputGroupButton
+                  <Button
+                    type="button"
+                    variant="ghost"
                     size="sm"
+                    className="text-[13px] text-muted-foreground"
                     onClick={() => router.push("/settings/providers")}
                   >
                     أضف مزوداً لبدء المحادثة
-                  </InputGroupButton>
+                  </Button>
                 ) : (
                   <ModelSelector
                     open={modelSelectorOpen}
                     onOpenChange={setModelSelectorOpen}
                   >
                     <ModelSelectorTrigger asChild>
-                      <InputGroupButton size="sm">
-                        {selectedModel?.chefSlug && (
-                          <ModelSelectorLogo
-                            provider={selectedModel.chefSlug}
-                          />
-                        )}
-                        {selectedModel?.name && (
-                          <ModelSelectorName>
-                            {selectedModel.name}
-                          </ModelSelectorName>
-                        )}
-                      </InputGroupButton>
+                      <Button type="button" variant="ghost" className="h-9 max-w-40 gap-1.5 px-2 text-[13px] text-muted-foreground">
+                        <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-primary" />
+                        <span className="truncate" dir="auto">{selectedModel?.name}</span>
+                      </Button>
                     </ModelSelectorTrigger>
                     <ModelSelectorContent>
                       <ModelSelectorInput placeholder="ابحث عن النموذج..." />
@@ -630,10 +699,15 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <InputGroupButton size="sm" aria-label="مستوى التفكير">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-9 gap-1 px-2 text-[13px] text-muted-foreground"
+                      aria-label={`مستوى التفكير: ${variantLabel(variant)}`}
+                    >
                       {variantLabel(variant)}
-                      <ChevronDown />
-                    </InputGroupButton>
+                      <ChevronDown className="size-3.5" />
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" side="top">
                     <DropdownMenuRadioGroup
@@ -649,10 +723,9 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
                   </DropdownMenuContent>
                 </DropdownMenu>
 
-                <InputGroupButton
-                  className="ms-auto"
-                  variant="default"
-                  size="icon-sm"
+                <Button
+                  className="ms-auto size-9 rounded-[10px]"
+                  size="icon"
                   type={busy ? "button" : "submit"}
                   aria-label={busy ? "إيقاف" : "إرسال"}
                   onClick={
@@ -665,21 +738,31 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
                       : undefined
                   }
                 >
-                  {status === "submitted" ? (
-                    <Spinner />
-                  ) : status === "streaming" ? (
-                    <Square />
-                  ) : (
-                    <ArrowUp />
-                  )}
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
+                  {busy ? <Square /> : <ArrowUp />}
+                </Button>
           </form>
-          <p className="mt-2 text-center text-xs text-muted-foreground/60">
+          <p className="mt-1 text-center text-[13px] text-muted-foreground">
             قد يخطئ الذكاء الاصطناعي، تحقق من المصادر
           </p>
         </div>
+
+        {blank && !loadingHistory && (
+          <div className="mx-auto flex max-w-3xl flex-wrap justify-center gap-2 px-4 pt-1">
+            {suggestedPrompts.map((prompt) => (
+              <Button
+                key={prompt}
+                variant="outline"
+                className="h-9 rounded-full px-3.5 text-muted-foreground shadow-none"
+                onClick={() => {
+                  setInput(prompt);
+                  inputRef.current?.focus();
+                }}
+              >
+                {prompt}
+              </Button>
+            ))}
+          </div>
+        )}
       </main>
       {userId && (
         <ApiKeyGate
