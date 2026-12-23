@@ -167,7 +167,7 @@ export const livePreview = ViewPlugin.fromClass(
 
 // --- Citation cards --------------------------------------------------------
 
-const CITE_LINE_RE = /^\s*<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>(.*)<\/\1>\s*$/;
+const CITE_LINE_RE = /^\s*<(quran|tafsir|hadith|book|books|athar|sunnah|isnad)\b([^>]*)>(.*)<\/\1>\s*$/;
 
 export type CiteData = { kind: string; attrs: Record<string, string>; text: string };
 /** Mounts a card into `el`; returns its unmount. `remove` deletes the line. */

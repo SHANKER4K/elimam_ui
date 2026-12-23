@@ -2,11 +2,14 @@
 
 import { Clock, Search } from "lucide-react";
 import { ErrorCard } from "@/components/error-card";
+import { IsnadButton } from "@/components/isnad-tree";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { HADITH_BOOK_NAMES, TAFSIR_BOOK_NAMES } from "@/lib/citation";
 import { countOf } from "@/lib/format";
+import { cardIsnad } from "@/lib/isnad";
+import { hitToCitation } from "@/lib/notes";
 import { cn } from "@/lib/utils";
 import { COLLECTION_LABELS, DISPLAY_FIELDS, type Collection } from "@/lib/vector-search-config";
 
@@ -16,6 +19,12 @@ export interface VectorHit {
   reranker_score?: number;
   payload?: Record<string, unknown>;
   [key: string]: unknown;
+}
+
+/** The hit's id as the backend cites it: the seeded ids of `books` repeat, so its point id is added. */
+function corpusId(hit: VectorHit): string {
+  const { refId } = hitToCitation(hit.collection, hit.payload ?? {});
+  return hit.collection === "books" ? `${refId}@${hit.id}` : refId;
 }
 
 function formatValue(v: unknown): string {
@@ -142,6 +151,7 @@ export function VectorResults({
                     {metadataRows(collection, payload).map((m) => (
                       <Meta key={m.key} label={m.label} value={m.value} />
                     ))}
+                    <IsnadButton isnad={cardIsnad(collection, corpusId(hit), text)} />
                   </div>
                 </CardContent>
               </Card>
