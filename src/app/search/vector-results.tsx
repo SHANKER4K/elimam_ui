@@ -2,11 +2,13 @@
 
 import { Clock, Search } from "lucide-react";
 import { ErrorCard } from "@/components/error-card";
+import { IsnadButton } from "@/components/isnad-tree";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { HADITH_BOOK_NAMES, TAFSIR_BOOK_NAMES } from "@/lib/citation";
 import { countOf } from "@/lib/format";
+import { isnadId } from "@/lib/isnad";
 import { cn } from "@/lib/utils";
 import { COLLECTION_LABELS, DISPLAY_FIELDS, type Collection } from "@/lib/vector-search-config";
 
@@ -142,6 +144,7 @@ export function VectorResults({
                     {metadataRows(collection, payload).map((m) => (
                       <Meta key={m.key} label={m.label} value={m.value} />
                     ))}
+                    {collection === "hadith" && <IsnadButton id={isnadId(`${payload.book}:${payload.hadith_number}`)} />}
                   </div>
                 </CardContent>
               </Card>

@@ -21,8 +21,8 @@ const COLOURS = [
 ].join(" ");
 
 type IsnadProps = {
-  shown?: string;
-  total?: string;
+  shown?: string | number;
+  total?: string | number;
   /** Our ids held by the one source record the chains come from. */
   covers?: string;
   children?: ReactNode;
@@ -31,13 +31,14 @@ type IsnadProps = {
 /**
  * The chains of a hadith, from the <isnad> tag the backend fills in. Shown at
  * its natural size and scrolled: fitted to the column, the names are unreadable.
+ * Spans only, like the citation card: it may be placed inside a paragraph.
  */
 export function IsnadGraph({ shown, total, covers = "", children }: IsnadProps) {
   const source = String(children ?? "").trim();
   const id = `isnad-${useId().replace(/\W/g, "")}`;
   const [svg, setSvg] = useState("");
   const [failed, setFailed] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     let stale = false;
@@ -64,24 +65,24 @@ export function IsnadGraph({ shown, total, covers = "", children }: IsnadProps) 
   const merged = covers.split(" ").length > 1;
 
   return (
-    <figure className="my-3 overflow-hidden rounded-xl border border-border bg-card">
-      <div
+    <span role="figure" className="my-3 block overflow-hidden rounded-xl border border-border bg-card">
+      <span
         ref={box}
         dir="rtl"
         tabIndex={0}
         role="group"
         aria-label="رسم أسانيد الحديث"
-        className={`overflow-x-auto p-4 ${COLOURS}`}
+        className={`block overflow-x-auto p-4 ${COLOURS}`}
       >
         {failed ? (
-          <p className="text-sm text-muted-foreground">تعذّر رسم الأسانيد.</p>
+          <span className="text-sm text-muted-foreground">تعذّر رسم الأسانيد.</span>
         ) : svg ? (
-          <div className="mx-auto w-max" dangerouslySetInnerHTML={{ __html: svg }} />
+          <span className="mx-auto block w-max" dangerouslySetInnerHTML={{ __html: svg }} />
         ) : (
-          <p className="text-sm text-muted-foreground">جارٍ رسم الأسانيد…</p>
+          <span className="text-sm text-muted-foreground">جارٍ رسم الأسانيد…</span>
         )}
-      </div>
-      <figcaption className="border-t border-border bg-muted px-4 py-2 text-[13px] leading-relaxed text-muted-foreground">
+      </span>
+      <span className="block border-t border-border bg-muted px-4 py-2 text-[13px] leading-relaxed text-muted-foreground">
         {shown} من {total} طريقًا في الكتب التسعة. السهم الغليظ سند هذا الحديث، والملوّن راوٍ ضعيف أو مجهول.
         {merged && " يجمع المصدر هذا الحديث وأحاديث مجاورة له في موضع واحد، فقد يكون بعض الأسانيد الغليظة لها."}{" "}
         المصدر:{" "}
@@ -93,7 +94,7 @@ export function IsnadGraph({ shown, total, covers = "", children }: IsnadProps) 
         >
           مشروع الجامع
         </a>
-      </figcaption>
-    </figure>
+      </span>
+    </span>
   );
 }

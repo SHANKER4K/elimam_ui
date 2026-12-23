@@ -24,12 +24,14 @@ import {
   PanelLeft,
   Quote,
   Strikethrough,
+  Trash2,
   Upload,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { CitationCard, type CitationKind } from "@/components/citation-card";
+import { IsnadTree } from "@/components/isnad-tree";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,8 +44,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { insertLink, toggleLinePrefix, toggleWrap } from "@/lib/md-format";
 import { cn } from "@/lib/utils";
 import { describeCitation } from "@/lib/citation";
+import { isnadId, isnadTag, isnadWords } from "@/lib/isnad";
 import { paragraphBefore, planEdits, type Edit } from "@/lib/note-edits";
-import { CITE_TAG_RE, COLLECTION_KIND, SLASH_COMMANDS, citationTag, exportMarkdown, extractRefs, readAttrs } from "@/lib/notes";
+import { CITE_TAG_RE, SLASH_COMMANDS, citationTag, exportMarkdown, extractRefs, readAttrs, type SourceCommand } from "@/lib/notes";
 import type { ChatModel } from "@/components/chat";
 import { ErrorCard } from "@/components/error-card";
 import { AskImam, type AskKind } from "./ask-imam";
@@ -55,7 +58,6 @@ import { noteCompletions, slashSource } from "./slash-menu";
 import { useRefreshNotes } from "./use-notes";
 
 type Status = "saved" | "saving" | "error";
-type Collection = keyof typeof COLLECTION_KIND;
 const KEEPALIVE_MAX = 60_000; // browsers refuse keepalive bodies over 64KB
 
 const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
@@ -106,7 +108,7 @@ export default function NoteEditorImpl({
   const [md, setMd] = useState(initialMd);
   const [title, setTitle] = useState(initialTitle);
   const [status, setStatus] = useState<Status>("saved");
-  const [picker, setPicker] = useState<Collection | null>(null);
+  const [picker, setPicker] = useState<SourceCommand | null>(null);
   const [pane, setPane] = useState(true);
   const [published, setPublished] = useState(initialPublic);
   const [confirming, setConfirming] = useState(askPublish && !initialPublic);
@@ -259,9 +261,9 @@ export default function NoteEditorImpl({
             linkSource,
             slashSource(
               (v, at) => v.dispatch({ effects: setAsk.of(at) }),
-              (collection, at) => {
+              (command, at) => {
                 insertAt.current = at;
-                setPicker(collection);
+                setPicker(command);
               },
             ),
           ]),
@@ -307,6 +309,18 @@ export default function NoteEditorImpl({
       toast.info("هذا المصدر مُدرج في الملاحظة");
       return;
     }
+    insertLine(v, tag);
+  }
+
+  function insertTree(c: PickedCitation) {
+    const v = view.current;
+    if (!v) return;
+    const id = isnadId(c.refId);
+    if (id) insertLine(v, isnadTag(id));
+    else toast.info("لا توجد أسانيد لأحاديث هذا الكتاب");
+  }
+
+  function insertLine(v: EditorView, tag: string) {
     const at = insertAt.current ?? v.state.selection.main.head;
     const l = v.state.doc.lineAt(at);
     const insert = l.text.trim() ? `\n${tag}\n` : `${tag}\n`;
@@ -384,7 +398,7 @@ export default function NoteEditorImpl({
 
   function exportFile() {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([exportMarkdown(title, md)], { type: "text/markdown" }));
+    a.href = URL.createObjectURL(new Blob([exportMarkdown(title, isnadWords(md))], { type: "text/markdown" }));
     a.download = `${title || "note"}.md`;
     a.click();
     URL.revokeObjectURL(a.href);
@@ -469,10 +483,10 @@ export default function NoteEditorImpl({
                   <DropdownMenuContent align="center">
                     {SLASH_COMMANDS.map((c) => (
                       <DropdownMenuItem
-                        key={c.collection}
+                        key={c.title}
                         onSelect={() => {
                           insertAt.current = null;
-                          setPicker(c.collection);
+                          setPicker(c);
                         }}
                       >
                         {c.title}
@@ -645,15 +659,19 @@ export default function NoteEditorImpl({
 
       {[...cards].map(([el, { cite, remove }]) =>
         createPortal(
-          <CitationCard
-            {...cite.attrs}
-            kind={cite.kind as CitationKind}
-            id={cite.attrs.id}
-            grade={cite.attrs.grade}
-            onRemove={remove}
-          >
-            {cite.text}
-          </CitationCard>,
+          cite.kind === "isnad" ? (
+            <NoteTree id={isnadId(cite.attrs.id)} onRemove={remove} />
+          ) : (
+            <CitationCard
+              {...cite.attrs}
+              kind={cite.kind as CitationKind}
+              id={cite.attrs.id}
+              grade={cite.attrs.grade}
+              onRemove={remove}
+            >
+              {cite.text}
+            </CitationCard>
+          ),
           el,
           el.dataset.card,
         ),
@@ -680,15 +698,28 @@ export default function NoteEditorImpl({
           askSlot,
         )}
       <CitationPicker
-        key={picker ?? "closed"}
-        collection={picker}
+        key={picker?.title ?? "closed"}
+        collection={picker?.collection ?? null}
         onOpenChange={(o) => !o && setPicker(null)}
         onPick={(c) => {
           setPicker(null);
-          insertCitation(c);
+          if (picker && "tree" in picker) insertTree(c);
+          else insertCitation(c);
         }}
       />
     </div>
+  );
+}
+
+function NoteTree({ id, onRemove }: { id: string | null; onRemove: () => void }) {
+  return (
+    <>
+      {id ? <IsnadTree id={id} /> : <p className="my-3 text-sm text-muted-foreground">لا يوجد حديث بهذا الرقم.</p>}
+      <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
+        <Trash2 data-icon="inline-start" />
+        إزالة من الملاحظة
+      </Button>
+    </>
   );
 }
 

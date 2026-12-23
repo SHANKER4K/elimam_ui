@@ -2,6 +2,7 @@
 // changes drawn as red (goes) and green (comes) lines with accept/reject.
 import { Facet, StateEffect, StateField, type EditorState, type Range, type Text } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
+import { isnadWords } from "@/lib/isnad";
 import { acceptAll, acceptEdit, type Edit } from "@/lib/note-edits";
 import { CITE_TAG_RE, unesc } from "@/lib/notes";
 
@@ -49,7 +50,7 @@ class EditWidget extends WidgetType {
       const cite = [...line.matchAll(CITE_TAG_RE)][0];
       const p = body.appendChild(document.createElement("div"));
       p.dir = "auto";
-      p.textContent = cite ? `«${unesc(cite[3])}»` : line;
+      p.textContent = cite ? `«${unesc(cite[3])}»` : isnadWords(line);
       if (cite) p.className = "cm-imam-quote";
     }
     const actions = el.appendChild(document.createElement("div"));

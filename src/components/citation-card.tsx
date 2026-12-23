@@ -6,8 +6,10 @@ import { ExternalLink, Library, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "./copy-button";
 import { GradeBadge } from "./grade-badge";
+import { IsnadButton } from "./isnad-tree";
 import { describeCitation, type CitationAttrs } from "@/lib/citation";
 import { GRADE_CAUTION, citationGrade } from "@/lib/grade";
+import { isnadId } from "@/lib/isnad";
 import { cn } from "@/lib/utils";
 
 export type CitationKind =
@@ -130,6 +132,7 @@ export function CitationCard(props: CitationProps) {
             )}
           </Button>
         )}
+        {kind === "hadith" && <IsnadButton id={isnadId(id)} />}
         {onRemove && (
           <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
             <Trash2 data-icon="inline-start" />

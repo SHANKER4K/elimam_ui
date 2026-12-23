@@ -2,7 +2,7 @@
 import { autocompletion, type Completion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { insertNewlineAndIndent } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
-import { SLASH_COMMANDS, type COLLECTION_KIND } from "@/lib/notes";
+import { SLASH_COMMANDS, type SourceCommand } from "@/lib/notes";
 
 type SlashOption = Completion & { icon?: keyof typeof ICONS };
 
@@ -17,6 +17,7 @@ const ICONS = {
   task: "M3 5h6v6H3z M3 17l2 2 4-4 M13 6h8 M13 12h8 M13 18h8",
   block: "M17 6H3 M21 12H8 M21 18H8 M3 12v6",
   rule: "M3 12h18",
+  tree: "M16 16h6v6h-6z M2 16h6v6H2z M9 2h6v6H9z M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3 M12 12V8",
 } as const;
 
 const GROUPS = {
@@ -39,7 +40,7 @@ const FORMATS: { label: string; insert: string; icon: keyof typeof ICONS }[] = [
 
 export function slashSource(
   onAsk: (view: EditorView, at: number) => void,
-  onSource: (collection: keyof typeof COLLECTION_KIND, at: number) => void,
+  onSource: (command: SourceCommand, at: number) => void,
 ) {
   return (ctx: CompletionContext): CompletionResult | null => {
     const m = ctx.matchBefore(/(?:^|\s)\/[^\s/]*$/);
@@ -64,11 +65,11 @@ export function slashSource(
       if (!matches(c.title, ...c.aliases)) continue;
       options.push({
         label: c.title,
-        icon: SOURCE_ICON[c.collection],
+        icon: "tree" in c ? "tree" : SOURCE_ICON[c.collection],
         section: GROUPS.sources,
         apply: (v, _c, f, t) => {
           v.dispatch({ changes: { from: f, to: t } });
-          onSource(c.collection, f);
+          onSource(c, f);
         },
       });
     }

@@ -14,10 +14,12 @@ export const COLLECTION_KIND = {
 export const SLASH_COMMANDS = [
   { title: "آية", collection: "quran", aliases: ["aya", "ayah", "quran"] },
   { title: "حديث", collection: "hadith", aliases: ["hadith"] },
+  { title: "شجرة أسانيد", collection: "hadith", tree: true, aliases: ["isnad", "sanad", "إسناد", "سند"] },
   { title: "أثر", collection: "sunnah", aliases: ["athar", "اثر"] },
   { title: "قول", collection: "books", aliases: ["qawl", "book"] },
   { title: "تفسير", collection: "tafsir", aliases: ["tafsir"] },
 ] as const;
+export type SourceCommand = (typeof SLASH_COMMANDS)[number];
 
 /**
  * Canonical ref key: `${kind}:${corpus id}`, e.g. "quran:2:255" or
@@ -44,6 +46,8 @@ export const HADITH_SLUG_TO_KEY: Record<string, string> = {
 export type NoteDoc = { md: string; legacy?: unknown[] };
 
 export const CITE_TAG_RE = /<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([^\n]*?)<\/\1>/g;
+// The isnad tree of a hadith. The chat's tag carries the drawing too; a note keeps only the id.
+export const ISNAD_TAG_RE = /[ \t]*<isnad\b[^>]*?\bid="([^"]*)"[^>]*>[\s\S]*?<\/isnad>[ \t]*/g;
 // [[target]] or [[target|label]]; target is a note id or a title.
 export const NOTE_LINK_RE = /\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]/g;
 
@@ -76,6 +80,7 @@ export function noteMarkdown(doc: unknown): string {
  */
 export function answerMarkdown(answer: string): string {
   return answer
+    .replace(ISNAD_TAG_RE, (_m, id: string) => `\n\n<isnad id="${id}"></isnad>\n\n`)
     .replace(
       /[ \t]*<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([\s\S]*?)<\/\1>[ \t]*/g,
       (_m, kind: string, attrs: string, quote: string) =>

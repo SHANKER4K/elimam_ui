@@ -139,6 +139,7 @@ export default async function HadithDetailPage({
               text={hadith.text}
               textEn={hadith.textEn}
               bookNameAr={hadith.bookNameAr}
+              bookSlug={bookSlug}
               hadithNumber={hadith.number}
               narrator={hadith.narrator}
             />

@@ -5,13 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
+import { IsnadButton } from "@/components/isnad-tree";
 import { formatHadithCitation } from "@/lib/citation";
 import { copyToClipboard } from "@/lib/clipboard";
+import { readerIsnadId } from "@/lib/isnad";
 
 interface HadithDetailActionsProps {
   text: string;
   textEn: string | null;
   bookNameAr: string;
+  bookSlug: string;
   hadithNumber: number;
   narrator: string | null;
 }
@@ -20,6 +23,7 @@ export function HadithDetailActions({
   text,
   textEn,
   bookNameAr,
+  bookSlug,
   hadithNumber,
   narrator,
 }: HadithDetailActionsProps) {
@@ -58,7 +62,7 @@ export function HadithDetailActions({
   };
 
   return (
-    <div className="flex items-center gap-2 pt-2">
+    <div className="flex flex-wrap items-center gap-2 pt-2">
       <CopyButton text={text} citationText={citationAr} />
       {textEn && (
         <Button variant="ghost" size="sm" onClick={handleCopyEn}>
@@ -70,6 +74,7 @@ export function HadithDetailActions({
         {copiedAll ? <Check className="size-4" /> : <Copy className="size-4" />}
         الكل
       </Button>
+      <IsnadButton id={readerIsnadId(bookSlug, hadithNumber)} />
     </div>
   );
 }

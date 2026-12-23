@@ -8,6 +8,8 @@ import { FavoriteButton } from "./favorite-button";
 import { useFavorites, type FavoriteItem } from "@/lib/use-favorites";
 import { formatHadithCitation } from "@/lib/citation";
 import { GradeBadge } from "./grade-badge";
+import { IsnadButton } from "./isnad-tree";
+import { readerIsnadId } from "@/lib/isnad";
 import Link from "next/link";
 
 interface HadithCardProps {
@@ -77,7 +79,7 @@ export function HadithCard({
         </div>
       )}
 
-      <div className="flex items-center gap-1 mt-4">
+      <div className="flex flex-wrap items-center gap-1 mt-4">
         <FavoriteButton
           isFavorited={isFavorite(`hadith-${hadithId}`)}
           onToggle={() =>
@@ -95,6 +97,7 @@ export function HadithCard({
           }
         />
         <CopyButton text={text} citationText={citationText} />
+        <IsnadButton id={readerIsnadId(bookSlug, number)} />
         {sharh && (
           <Button
             variant="ghost"
