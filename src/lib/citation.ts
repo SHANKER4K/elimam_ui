@@ -113,7 +113,8 @@ export function parseVerseRef(
 /** Converts a message containing citation tags into clean Arabic plain
  * text: «text» [reference] — used when copying the whole response. */
 export function citationsToPlainText(content: string): string {
-  return content.replace(
+  // An <isnad> holds a drawing's source, not words.
+  return content.replace(/<isnad\b[\s\S]*?<\/isnad>\s*/g, "").replace(
     CITATION_TAG_RE,
     (_match, tag: string, attrs: string, inner: string) => {
       const text = inner.trim();

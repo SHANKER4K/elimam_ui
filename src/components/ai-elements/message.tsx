@@ -31,6 +31,7 @@ import {
   CitationCard,
   type CitationKind,
 } from "@/components/citation-card";
+import { IsnadGraph } from "@/components/isnad-graph";
 import { CITATION_ATTRS, CITATION_TAGS } from "@/lib/citation";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
@@ -400,14 +401,16 @@ export const MessageResponse = memo(
       remarkPlugins={[...Object.values(defaultRemarkPlugins), remarkCallouts]}
       allowedTags={{
         callout: ["type", "title"],
+        isnad: ["shown", "total", "covers"],
         ...Object.fromEntries(CITATION_TAGS.map((t) => [t, CITATION_ATTRS])),
       }}
       // Citation tag bodies are scripture — never markdown; without this,
       // paired */_/~ inside a quote turns children into elements and the
       // card's flatten() yields "" → the card silently disappears.
-      literalTagContent={[...CITATION_TAGS]}
+      literalTagContent={[...CITATION_TAGS, "isnad"]}
       components={{
         callout: Callout,
+        isnad: IsnadGraph,
         ...Object.fromEntries(
           CITATION_TAGS.map((tag) => [
             tag,

@@ -9,6 +9,12 @@ test("citationsToPlainText strips citation tags into clean Arabic quotes", () =>
   );
 });
 
+test("citationsToPlainText leaves out the source of an isnad drawing", () => {
+  const input =
+    'طرقه:\n\n<isnad id="bukhari:1.0" shown="1" total="28">flowchart TD\np ==&gt; n1</isnad>\n\nرجاله ثقات.';
+  expect(citationsToPlainText(input)).toBe("طرقه:\n\nرجاله ثقات.");
+});
+
 test("citationsToPlainText leaves plain prose untouched", () => {
   const prose = "نص عادي بدون أي وسوم";
   expect(citationsToPlainText(prose)).toBe(prose);
