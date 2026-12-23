@@ -13,8 +13,8 @@ const IDS: Record<string, RegExp> = {
 };
 const KIND: Record<string, string> = { athar: "sunnah", books: "book" };
 
-// These two collections leave the isnads out.
-const WITHOUT_ISNADS = /^(nawawi|qudsi):/;
+// These collections leave the isnads out.
+const WITHOUT_ISNADS = /^(nawawi|qudsi|dehlawi):/;
 
 /** The narration an <isnad> tag or a request names, or null when no tree can exist for it. */
 export function isnadOf(rawId: string | undefined, of?: string): Isnad | null {
