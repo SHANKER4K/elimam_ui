@@ -4,14 +4,14 @@ import { Streamdown } from "streamdown";
 import { CitationCard, type CitationKind } from "@/components/citation-card";
 import { IsnadTree } from "@/components/isnad-tree";
 import { CITATION_ATTRS, CITATION_TAGS } from "@/lib/citation";
-import { isnadId } from "@/lib/isnad";
+import { isnadOf } from "@/lib/isnad";
 
-const allowedTags = { isnad: ["id"], ...Object.fromEntries(CITATION_TAGS.map((t) => [t, CITATION_ATTRS])) };
+const allowedTags = { isnad: ["id", "of"], ...Object.fromEntries(CITATION_TAGS.map((t) => [t, CITATION_ATTRS])) };
 const components = {
-  // drawn from the id alone: whatever an author writes inside the tag is ignored
-  isnad: (p: { id?: string }) => {
-    const id = isnadId(p.id);
-    return id && <IsnadTree id={id} />;
+  // drawn by the backend: whatever an author writes inside the tag is ignored
+  isnad: (p: { id?: string; of?: string }) => {
+    const isnad = isnadOf(p.id, p.of);
+    return isnad && <IsnadTree isnad={isnad} />;
   },
   ...Object.fromEntries(
     CITATION_TAGS.map((tag) => [

@@ -18,6 +18,7 @@ const COLOURS = [
   "[&_.marker]:fill-foreground! [&_.marker]:stroke-foreground!",
   "[&_.node.weak_rect]:fill-(--caution-bg)! [&_.node.weak_rect]:stroke-(--caution-border)! [&_.node.weak_.nodeLabel]:text-(--caution-fg)!",
   "[&_.node.gap_rect]:[stroke-dasharray:4_3]! [&_.node.gap_.nodeLabel]:text-muted-foreground!",
+  "[&_.node.unknown_rect]:[stroke-dasharray:1_3]! [&_.node.unknown_rect]:stroke-foreground/60!",
 ].join(" ");
 
 type IsnadProps = {
@@ -25,15 +26,17 @@ type IsnadProps = {
   total?: string | number;
   /** Our ids held by the one source record the chains come from. */
   covers?: string;
+  /** "text" when the chains were read from the narrations themselves. */
+  read?: string;
   children?: ReactNode;
 };
 
 /**
- * The chains of a hadith, from the <isnad> tag the backend fills in. Shown at
+ * The chains of a narration, from the <isnad> tag the backend fills in. Shown at
  * its natural size and scrolled: fitted to the column, the names are unreadable.
  * Spans only, like the citation card: it may be placed inside a paragraph.
  */
-export function IsnadGraph({ shown, total, covers = "", children }: IsnadProps) {
+export function IsnadGraph({ shown, total, covers = "", read, children }: IsnadProps) {
   const source = String(children ?? "").trim();
   const id = `isnad-${useId().replace(/\W/g, "")}`;
   const [svg, setSvg] = useState("");
@@ -52,12 +55,12 @@ export function IsnadGraph({ shown, total, covers = "", children }: IsnadProps) 
     };
   }, [id, source]);
 
-  // Open on the hadith's own chain. The backend writes it first, so its
-  // companion is the box after the Prophet ﷺ.
+  // Open on the narration's own chain. The backend writes it first, so its
+  // second box is near the top of it.
   useLayoutEffect(() => {
-    const companion = box.current?.querySelectorAll(".node")[1];
-    if (!companion) return;
-    const node = companion.getBoundingClientRect();
+    const second = box.current?.querySelectorAll(".node")[1];
+    if (!second) return;
+    const node = second.getBoundingClientRect();
     const view = box.current.getBoundingClientRect();
     box.current.scrollLeft += node.x + node.width / 2 - (view.x + view.width / 2);
   }, [svg]);
@@ -71,7 +74,7 @@ export function IsnadGraph({ shown, total, covers = "", children }: IsnadProps) 
         dir="rtl"
         tabIndex={0}
         role="group"
-        aria-label="رسم أسانيد الحديث"
+        aria-label="رسم الأسانيد"
         className={`block overflow-x-auto p-4 ${COLOURS}`}
       >
         {failed ? (
@@ -83,9 +86,11 @@ export function IsnadGraph({ shown, total, covers = "", children }: IsnadProps) 
         )}
       </span>
       <span className="block border-t border-border bg-muted px-4 py-2 text-[13px] leading-relaxed text-muted-foreground">
-        {shown} من {total} طريقًا في الكتب التسعة. السهم الغليظ سند هذا الحديث، والملوّن راوٍ ضعيف أو مجهول.
+        {read
+          ? `${Number(total) > 1 ? `${shown} من ${total} طريقًا لهذا اللفظ في كتبنا، والسهم الغليظ سند هذا النص` : "سند هذا النص"} كما قُرئ منه. الملوّن راوٍ ضعيف أو مجهول، والمنقّط لم نتبيّن من هو.`
+          : `${shown} من ${total} طريقًا في الكتب التسعة. السهم الغليظ سند هذا الحديث، والملوّن راوٍ ضعيف أو مجهول.`}
         {merged && " يجمع المصدر هذا الحديث وأحاديث مجاورة له في موضع واحد، فقد يكون بعض الأسانيد الغليظة لها."}{" "}
-        المصدر:{" "}
+        {read ? "تراجم الرجال:" : "المصدر:"}{" "}
         <a
           href="https://huggingface.co/datasets/emadjumaah/hadith-kg"
           target="_blank"

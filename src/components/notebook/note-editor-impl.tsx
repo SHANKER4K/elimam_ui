@@ -44,9 +44,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { insertLink, toggleLinePrefix, toggleWrap } from "@/lib/md-format";
 import { cn } from "@/lib/utils";
 import { describeCitation } from "@/lib/citation";
-import { isnadId, isnadTag, isnadWords } from "@/lib/isnad";
+import { type Isnad, cardIsnad, isnadOf, isnadWords } from "@/lib/isnad";
 import { paragraphBefore, planEdits, type Edit } from "@/lib/note-edits";
-import { CITE_TAG_RE, SLASH_COMMANDS, citationTag, exportMarkdown, extractRefs, readAttrs, type SourceCommand } from "@/lib/notes";
+import { CITE_TAG_RE, SLASH_COMMANDS, citationTag, exportMarkdown, extractRefs, isnadTag, readAttrs, type SourceCommand } from "@/lib/notes";
 import type { ChatModel } from "@/components/chat";
 import { ErrorCard } from "@/components/error-card";
 import { AskImam, type AskKind } from "./ask-imam";
@@ -315,9 +315,9 @@ export default function NoteEditorImpl({
   function insertTree(c: PickedCitation) {
     const v = view.current;
     if (!v) return;
-    const id = isnadId(c.refId);
-    if (id) insertLine(v, isnadTag(id));
-    else toast.info("لا توجد أسانيد لأحاديث هذا الكتاب");
+    const isnad = cardIsnad(c.kind, c.refId, c.quote);
+    if (isnad) insertLine(v, isnadTag(isnad));
+    else toast.info("لا يوجد سند في هذا النص");
   }
 
   function insertLine(v: EditorView, tag: string) {
@@ -660,7 +660,7 @@ export default function NoteEditorImpl({
       {[...cards].map(([el, { cite, remove }]) =>
         createPortal(
           cite.kind === "isnad" ? (
-            <NoteTree id={isnadId(cite.attrs.id)} onRemove={remove} />
+            <NoteTree isnad={isnadOf(cite.attrs.id, cite.attrs.of)} onRemove={remove} />
           ) : (
             <CitationCard
               {...cite.attrs}
@@ -711,10 +711,10 @@ export default function NoteEditorImpl({
   );
 }
 
-function NoteTree({ id, onRemove }: { id: string | null; onRemove: () => void }) {
+function NoteTree({ isnad, onRemove }: { isnad: Isnad | null; onRemove: () => void }) {
   return (
     <>
-      {id ? <IsnadTree id={id} /> : <p className="my-3 text-sm text-muted-foreground">لا يوجد حديث بهذا الرقم.</p>}
+      {isnad ? <IsnadTree isnad={isnad} /> : <p className="my-3 text-sm text-muted-foreground">لا توجد رواية بهذا الرقم.</p>}
       <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
         <Trash2 data-icon="inline-start" />
         إزالة من الملاحظة

@@ -97,7 +97,7 @@ export function HadithCard({
           }
         />
         <CopyButton text={text} citationText={citationText} />
-        <IsnadButton id={readerIsnadId(bookSlug, number)} />
+        <IsnadButton isnad={readerIsnadId(bookSlug, number)} />
         {sharh && (
           <Button
             variant="ghost"

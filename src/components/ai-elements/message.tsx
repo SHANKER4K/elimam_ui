@@ -401,7 +401,7 @@ export const MessageResponse = memo(
       remarkPlugins={[...Object.values(defaultRemarkPlugins), remarkCallouts]}
       allowedTags={{
         callout: ["type", "title"],
-        isnad: ["shown", "total", "covers"],
+        isnad: ["shown", "total", "covers", "read"],
         ...Object.fromEntries(CITATION_TAGS.map((t) => [t, CITATION_ATTRS])),
       }}
       // Citation tag bodies are scripture — never markdown; without this,

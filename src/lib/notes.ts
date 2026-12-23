@@ -15,6 +15,7 @@ export const SLASH_COMMANDS = [
   { title: "آية", collection: "quran", aliases: ["aya", "ayah", "quran"] },
   { title: "حديث", collection: "hadith", aliases: ["hadith"] },
   { title: "شجرة أسانيد", collection: "hadith", tree: true, aliases: ["isnad", "sanad", "إسناد", "سند"] },
+  { title: "شجرة أسانيد أثر", collection: "sunnah", tree: true, aliases: ["isnad-athar", "إسناد أثر", "سند أثر"] },
   { title: "أثر", collection: "sunnah", aliases: ["athar", "اثر"] },
   { title: "قول", collection: "books", aliases: ["qawl", "book"] },
   { title: "تفسير", collection: "tafsir", aliases: ["tafsir"] },
@@ -46,8 +47,8 @@ export const HADITH_SLUG_TO_KEY: Record<string, string> = {
 export type NoteDoc = { md: string; legacy?: unknown[] };
 
 export const CITE_TAG_RE = /<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([^\n]*?)<\/\1>/g;
-// The isnad tree of a hadith. The chat's tag carries the drawing too; a note keeps only the id.
-export const ISNAD_TAG_RE = /[ \t]*<isnad\b[^>]*?\bid="([^"]*)"[^>]*>[\s\S]*?<\/isnad>[ \t]*/g;
+// The isnad tree of a narration. The chat's tag carries the drawing too; a note keeps only its name.
+export const ISNAD_TAG_RE = /[ \t]*<isnad\b([^>]*)>[\s\S]*?<\/isnad>[ \t]*/g;
 // [[target]] or [[target|label]]; target is a note id or a title.
 export const NOTE_LINK_RE = /\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]/g;
 
@@ -59,6 +60,10 @@ export function readAttrs(attrs: string): Record<string, string> {
   for (const m of attrs.matchAll(/([a-z_]+)="([^"]*)"/g)) out[m[1]] = unesc(m[2]);
   return out;
 }
+
+/** A tree in a note: only which narration, so its drawing always comes from the backend. */
+export const isnadTag = ({ id, of }: { id: string; of?: string }) =>
+  `<isnad id="${esc(id)}"${of ? ` of="${esc(of)}"` : ""}></isnad>`;
 
 /** One citation as a Markdown line, in the chat's tag format. */
 export function citationTag(c: PickedCitation): string {
@@ -80,7 +85,10 @@ export function noteMarkdown(doc: unknown): string {
  */
 export function answerMarkdown(answer: string): string {
   return answer
-    .replace(ISNAD_TAG_RE, (_m, id: string) => `\n\n<isnad id="${id}"></isnad>\n\n`)
+    .replace(ISNAD_TAG_RE, (_m, attrs: string) => {
+      const { id = "", of } = readAttrs(attrs);
+      return `\n\n${isnadTag({ id, of })}\n\n`;
+    })
     .replace(
       /[ \t]*<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([\s\S]*?)<\/\1>[ \t]*/g,
       (_m, kind: string, attrs: string, quote: string) =>

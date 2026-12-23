@@ -74,7 +74,7 @@ export function HadithDetailActions({
         {copiedAll ? <Check className="size-4" /> : <Copy className="size-4" />}
         الكل
       </Button>
-      <IsnadButton id={readerIsnadId(bookSlug, hadithNumber)} />
+      <IsnadButton isnad={readerIsnadId(bookSlug, hadithNumber)} />
     </div>
   );
 }

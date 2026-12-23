@@ -1,14 +1,40 @@
-import { describeCitation } from "./citation";
-import { HADITH_SLUG_TO_KEY, ISNAD_TAG_RE } from "./notes";
+import { describeCitation, stripDiacritics } from "./citation";
+import { HADITH_SLUG_TO_KEY, ISNAD_TAG_RE, readAttrs } from "./notes";
 
-// Books whose hadiths the backend can draw (elimam: retrieval/isnad_links.csv).
-const ISNAD_BOOKS = new Set(["bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah", "malik"]);
+/** A narration the backend can draw. `of` is its opening words, for a record that holds many. */
+export type Isnad = { id: string; of?: string };
 
-/** A hadith's corpus id ("bukhari:1.0"), or null when no tree can exist for it. */
-export function isnadId(rawId: string | undefined): string | null {
+// How each kind of citation spells its corpus id (elimam: retrieval/isnad.py).
+const IDS: Record<string, RegExp> = {
+  hadith: /^[a-z]+:\d+(\.\d+)?$/,
+  sunnah: /^\d+:\d+:\d+$/,
+  tafsir: /^[a-z_]+:\d+:\d+$/,
+  book: /^[\d:]+@\d+$/, // without the @ part it names several chunks
+};
+const KIND: Record<string, string> = { athar: "sunnah", books: "book" };
+
+// These two collections leave the isnads out.
+const WITHOUT_ISNADS = /^(nawawi|qudsi):/;
+
+/** The narration an <isnad> tag or a request names, or null when no tree can exist for it. */
+export function isnadOf(rawId: string | undefined, of?: string): Isnad | null {
   // the chat's HTML sanitizer prefixes every `id` attribute
   const id = rawId?.replace(/^user-content-/, "") ?? "";
-  return /^[a-z]+:\d+(\.\d+)?$/.test(id) && ISNAD_BOOKS.has(id.split(":")[0]) ? id : null;
+  if (IDS.hadith.test(id)) return WITHOUT_ISNADS.test(id) ? null : { id };
+  if (IDS.sunnah.test(id)) return of ? { id, of } : { id };
+  return of && (IDS.tafsir.test(id) || IDS.book.test(id)) ? { id, of } : null;
+}
+
+const TOLD = /(?:^|[^\u0621-\u064a])(?=و?(?:حدثنا|حدثني|أخبرنا|أخبرني|أنبأنا|أنبأني|ثنا|سمعت)\s)/;
+
+/** The same for a source card: `kind` is its tag, `text` the words it shows. */
+export function cardIsnad(kind: string, id: string | undefined, text: string): Isnad | null {
+  kind = KIND[kind] ?? kind;
+  if (!IDS[kind]?.test(id?.replace(/^user-content-/, "") ?? "")) return null;
+  const plain = stripDiacritics(text).replace(/["<>&]/g, " ");
+  // Most of a tafsir or a book is not narrations: only one that opens with an isnad has a tree.
+  const start = kind === "sunnah" ? 0 : (TOLD.exec(plain)?.index ?? plain.length);
+  return isnadOf(id, plain.slice(start).trim().split(/\s+/).slice(0, 12).join(" "));
 }
 
 // The seed floors al-Bukhari's 26 fractional numbers, so in the reader each of
@@ -16,15 +42,15 @@ export function isnadId(rawId: string | undefined): string | null {
 const TWO_HADITHS = new Set([774, 1390, 3756, 4931, 5441]);
 
 /** The same for a hadith of the local reader (book slug + number). */
-export function readerIsnadId(bookSlug: string, number: number): string | null {
+export function readerIsnadId(bookSlug: string, number: number): Isnad | null {
   const book = HADITH_SLUG_TO_KEY[bookSlug];
   if (book === "bukhari" && TWO_HADITHS.has(number)) return null;
-  return isnadId(`${book}:${number}`);
+  return book ? isnadOf(`${book}:${number}`) : null;
 }
-
-/** A tree in a note: only the hadith's id, so its drawing always comes from the backend. */
-export const isnadTag = (id: string) => `<isnad id="${id}"></isnad>`;
 
 /** Trees named in words, for places that show or export a note's text without drawing. */
 export const isnadWords = (md: string) =>
-  md.replace(ISNAD_TAG_RE, (_m, id: string) => `شجرة أسانيد ${describeCitation("hadith", id, {}).source}`);
+  md.replace(ISNAD_TAG_RE, (_m, attrs: string) => {
+    const { id, of } = readAttrs(attrs);
+    return `شجرة أسانيد ${of ? `«${of}…»` : describeCitation("hadith", id, {}).source}`;
+  });
