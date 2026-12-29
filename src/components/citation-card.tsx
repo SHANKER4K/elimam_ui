@@ -19,7 +19,8 @@ export type CitationKind =
   | "book"
   | "books"
   | "athar"
-  | "sunnah";
+  | "sunnah"
+  | "study";
 
 export type CitationProps = CitationAttrs & {
   kind: CitationKind;

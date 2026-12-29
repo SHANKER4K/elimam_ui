@@ -23,8 +23,9 @@ export interface VectorHit {
 
 /** The hit's id as the backend cites it: the seeded ids of `books` repeat, so its point id is added. */
 function corpusId(hit: VectorHit): string {
-  const { refId } = hitToCitation(hit.collection, hit.payload ?? {});
-  return hit.collection === "books" ? `${refId}@${hit.id}` : refId;
+  // Curated fc450 chunk ids are already unique across books; old seeded ids
+  // needed @pointId, but the new HIT payload carries ids = chunk_id.
+  return hitToCitation(hit.collection, hit.payload ?? {}).refId;
 }
 
 function formatValue(v: unknown): string {
@@ -108,8 +109,7 @@ export function VectorResults({
       </div>
 
       <ul className="flex flex-col gap-3">
-        {/* ponytail: backend sorts by cross-encoder reranker_score best-first;
-            re-sorting client-side by first-stage score scrambles that order. */}
+        {/* The backend returns RRF hybrid order (or dense/sparse order); keep it. */}
         {results.map((hit, i) => {
           const { collection } = hit;
           const payload = hit.payload ?? {};

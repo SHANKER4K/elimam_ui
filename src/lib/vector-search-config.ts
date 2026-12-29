@@ -1,9 +1,10 @@
 export const COLLECTIONS = [
   "quran",
   "hadith",
+  "athar",
   "tafsir",
+  "hadith_studies",
   "books",
-  "sunnah",
 ] as const;
 
 export type Collection = (typeof COLLECTIONS)[number];
@@ -11,34 +12,46 @@ export type Collection = (typeof COLLECTIONS)[number];
 export const COLLECTION_LABELS: Record<Collection, string> = {
   quran: "القرآن الكريم",
   hadith: "الحديث النبوي",
+  athar: "الآثار وأقوال السلف",
   tafsir: "التفسير",
+  hadith_studies: "شروح الحديث وعلومه",
   books: "الكتب",
-  sunnah: "السنة والآثار",
 };
 
 export const FILTER_SCHEMA: Record<
   Collection,
   Record<string, "int" | "str">
 > = {
-  quran: { surah_number: "int", surah: "str" },
-  hadith: { book: "str", grade: "str" },
-  tafsir: { surah_number: "int", surah: "str", ayah_number: "int" },
+  quran: { surah_number: "int", surah: "str", ayah_number: "int" },
+  hadith: {
+    book_id: "int",
+    author: "str",
+    category: "str",
+    book_type_label: "str",
+  },
+  athar: {
+    book_id: "int",
+    author: "str",
+    category: "str",
+    book_type_label: "str",
+  },
+  tafsir: {
+    book_id: "int",
+    author: "str",
+    category: "str",
+    book_type_label: "str",
+  },
+  hadith_studies: {
+    book_id: "int",
+    author: "str",
+    category: "str",
+    book_type_label: "str",
+  },
   books: {
     book_id: "int",
-    book_name: "str",
-    category_name: "str",
-    all_authors: "str",
-    author_death: "int",
-    book_date: "int",
-  },
-  sunnah: {
-    book_id: "int",
-    book_name: "str",
-    category_name: "str",
-    all_authors: "str",
-    author_death: "int",
-    book_date: "int",
-    athar_number: "int",
+    author: "str",
+    category: "str",
+    book_type_label: "str",
   },
 };
 
@@ -51,28 +64,35 @@ export const DISPLAY_FIELDS: Record<
     { key: "ayah_number", label: "رقم الآية" },
   ],
   hadith: [
-    { key: "book", label: "الكتاب" },
-    { key: "hadith_number", label: "رقم الحديث" },
-    { key: "grade", label: "الدرجة" },
+    { key: "book_name", label: "الكتاب" },
+    { key: "author", label: "المؤلف" },
+    { key: "category_name", label: "التصنيف" },
+    { key: "page_start", label: "الصفحة" },
+  ],
+  athar: [
+    { key: "book_name", label: "الكتاب" },
+    { key: "author", label: "المؤلف" },
+    { key: "category_name", label: "التصنيف" },
+    { key: "page_start", label: "الصفحة" },
   ],
   tafsir: [
-    { key: "tafsir_book", label: "كتاب التفسير" },
-    { key: "surah", label: "السورة" },
-    { key: "ayah_number", label: "رقم الآية" },
-    { key: "source", label: "المصدر" },
+    { key: "book_name", label: "كتاب التفسير" },
+    { key: "author", label: "المؤلف" },
+    { key: "category_name", label: "التصنيف" },
+    { key: "page_start", label: "الصفحة" },
+  ],
+  hadith_studies: [
+    { key: "book_name", label: "الكتاب" },
+    { key: "author", label: "المؤلف" },
+    { key: "category_name", label: "التصنيف" },
+    { key: "page_start", label: "الصفحة" },
   ],
   books: [
     { key: "book_name", label: "الكتاب" },
+    { key: "author", label: "المؤلف" },
     { key: "category_name", label: "التصنيف" },
-    { key: "all_authors", label: "المؤلف" },
-    { key: "page", label: "الصفحة" },
-  ],
-  sunnah: [
-    { key: "book_name", label: "الكتاب" },
-    { key: "category_name", label: "التصنيف" },
-    { key: "all_authors", label: "المؤلف" },
-    { key: "page", label: "الصفحة" },
-    { key: "source", label: "المصدر" },
+    { key: "book_type_label", label: "نوع الكتاب" },
+    { key: "page_start", label: "الصفحة" },
   ],
 };
 

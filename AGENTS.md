@@ -65,12 +65,13 @@ bun run db:migrate-search  # run search migration (pg_trgm + indexes + text_simp
 
 ### Search
 
-Search runs in the FastAPI backend, not in Next.js: `../backend/api/search.py`
-serves `/search/{dense,sparse,hybrid}_search` (the relay sends `rerank_pool`). The frontend is a
-thin relay — the UI in `src/app/search/vector-search.tsx` POSTs to the auth-gated
-`src/app/api/search/route.ts`, which signs the caller's identity and forwards to
-that endpoint; `src/app/search/vector-results.tsx` renders the hits. Facet schema,
-labels and book lists come from `src/lib/vector-data.ts`.
+Search runs in the FastAPI backend (`../islam/api/search.py`), which now serves the
+curated Shamela4 corpus with local Qdrant + Mizan + Arabic BM25 RRF (no reranker):
+collections `quran`, `hadith`, `athar`, `tafsir`, `hadith_studies`, `books`.
+`src/app/api/search/route.ts` is the auth-gated relay; `src/lib/vector-search-config.ts`
+is the facet/display schema; `src/app/search/vector-results.tsx` renders hits and the
+isnad button. Citations use fc450 chunk ids; `src/lib/citation.ts`/`isnad.ts` keep legacy
+tag/id support too. Isnad trees load from `/api/isnad` -> backend `/isnad?ids=&of=`.
 
 `src/lib/quran-search-engine.ts` (wraps the `quran-search-engine` npm package) and
 the legacy in-repo helpers (`searchAyahs`, `searchHadiths`, `rankBySimilarity`,

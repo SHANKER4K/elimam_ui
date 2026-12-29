@@ -6,7 +6,7 @@ import { identityHeaders } from "@/lib/identity";
 const METHODS = ["dense", "sparse", "hybrid"] as const;
 type Method = (typeof METHODS)[number];
 
-const COLLECTIONS = ["quran", "hadith", "tafsir", "books", "sunnah"] as const;
+const COLLECTIONS = ["quran", "hadith", "athar", "tafsir", "hadith_studies", "books"] as const;
 
 type Collection = (typeof COLLECTIONS)[number];
 
@@ -113,15 +113,6 @@ export async function POST(request: NextRequest) {
     50,
     500,
   );
-
-  if (rerankPool < topK) {
-    return NextResponse.json(
-      {
-        error: "rerank_pool must be greater than or equal to top_k",
-      },
-      { status: 400 },
-    );
-  }
 
   const normalizedFilters = normalizeFilters(filters);
 

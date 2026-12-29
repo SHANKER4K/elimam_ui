@@ -73,3 +73,17 @@ test("hitToCitation rebuilds canonical ref ids from structured fields", () => {
   expect(hitToCitation("tafsir", { text: "ت", tafsir_book: "muyassar", surah_number: 1, ayah_number: 2 }).refId).toBe("muyassar:1:2");
   expect(hitToCitation("books", { ids: "0:12:3", text: "ن", book_name: "الزهد" })).toMatchObject({ kind: "book", refId: "0:12:3" });
 });
+
+test("hitToCitation handles curated collections and fc450 chunk ids", () => {
+  expect(hitToCitation("hadith", { ids: "519:fc450:00002", text: "ن", book_name: "عمدة الأحكام", author: "المقدسي", page_start: 7 }))
+    .toMatchObject({ kind: "hadith", refId: "519:fc450:00002", meta: { book_name: "عمدة الأحكام", author: "المقدسي", page_start: "7" } });
+  expect(hitToCitation("athar", { ids: "2900:fc450:00124", text: "أ", book_name: "الزهد" }))
+    .toMatchObject({ kind: "sunnah", refId: "2900:fc450:00124" });
+  expect(hitToCitation("hadith_studies", { ids: "5821:fc450:00047", text: "ش", book_name: "شرح" }))
+    .toMatchObject({ kind: "study", refId: "5821:fc450:00047" });
+  expect(extractRefs('<study id="5821:fc450:00047">مفردات</study>').citations[0]).toMatchObject({
+    ref: "study:5821:fc450:00047",
+    quoteSnapshot: "مفردات",
+  });
+});
+

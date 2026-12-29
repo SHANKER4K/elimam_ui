@@ -57,3 +57,30 @@ test("joinCitationLines keeps a citation in one block, leaves prose paragraphs",
   const msg = 'أول\n\n<athar id="9:642:51">كان\n\nمالك إماما</athar>\n\nآخر';
   expect(joinCitationLines(msg)).toBe('أول\n\n<athar id="9:642:51">كان\nمالك إماما</athar>\n\nآخر');
 });
+
+test("curated fc450 tags use book_name/author/page and study kind", () => {
+  const hadith = describeCitation("hadith", "519:fc450:00002", {
+    book_name: "عمدة الأحكام - ت القاسم",
+    author: "عبد الغني المقدسي",
+    category_name: "كتب السنة",
+    page_start: "7",
+  });
+  expect(hadith.ref).toBe("hadith:519:fc450:00002");
+  expect(hadith.source).toBe("عمدة الأحكام - ت القاسم · عبد الغني المقدسي · كتب السنة · صفحة 7");
+  expect(hadith.href).toBeNull();
+
+  const tafsir = describeCitation("tafsir", "38:fc450:05424", {
+    book_name: "تفسير الطبري",
+    page_start: "12",
+  });
+  expect(tafsir.source).toBe("تفسير الطبري · صفحة 12");
+  expect(tafsir.href).toBeNull();
+
+  const study = describeCitation("study", "5821:fc450:00047", {
+    book_name: "شرح التجريد الصريح",
+    author: "عبد الكريم الخضير",
+  });
+  expect(study.ref).toBe("study:5821:fc450:00047");
+  expect(study.source).toBe("شرح التجريد الصريح · عبد الكريم الخضير");
+  expect(citationsToPlainText('<study id="5821:fc450:00047" book_name="شرح التجريد الصريح" page_start="13">مفردات الحديث</study>')).toBe("«مفردات الحديث» [شرح التجريد الصريح]");
+});

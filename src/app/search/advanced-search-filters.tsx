@@ -44,6 +44,9 @@ const FILTER_LABELS: Record<string, string> = {
   author_death: "وفاة المؤلف",
   book_date: "تاريخ الكتاب",
   athar_number: "رقم الأثر",
+  author: "المؤلف",
+  category: "التصنيف",
+  book_type_label: "نوع الكتاب",
 };
 
 export function AdvancedSearchFilters({
@@ -123,7 +126,7 @@ export function AdvancedSearchFilters({
           </label>
           {method === "hybrid" && (
             <label className={LABEL}>
-              نطاق إعادة الترتيب
+              حجم المرشحين
               <Input
                 type="number"
                 min={topK}
