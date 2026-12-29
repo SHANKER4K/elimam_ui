@@ -26,7 +26,7 @@ const GROUPS = {
   format: { name: "التنسيق", rank: 2 },
 };
 
-const SOURCE_ICON = { quran: "book", hadith: "quote", sunnah: "scroll", books: "quote", tafsir: "book" } as const;
+const SOURCE_ICON = { quran: "book", hadith: "quote", athar: "scroll", books: "quote", tafsir: "book", hadith_studies: "quote" } as const;
 
 const FORMATS: { label: string; insert: string; icon: keyof typeof ICONS }[] = [
   { label: "عنوان 1", insert: "# ", icon: "heading" },

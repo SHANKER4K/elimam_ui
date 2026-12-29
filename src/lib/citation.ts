@@ -31,7 +31,7 @@ export function formatHadithCitation(
   return citation;
 }
 
-/** Arabic names for the hadith book slugs used in the corpus. */
+/** Arabic names for the old hadith book slugs (legacy citations/readers). */
 export const HADITH_BOOK_NAMES: Record<string, string> = {
   bukhari: "صحيح البخاري",
   muslim: "صحيح مسلم",
@@ -44,7 +44,7 @@ export const HADITH_BOOK_NAMES: Record<string, string> = {
   qudsi: "الأحاديث القدسية",
 };
 
-/** Arabic names for the tafsir book slugs used in the corpus. */
+/** Arabic names for the old tafsir slugs (legacy citations). */
 export const TAFSIR_BOOK_NAMES: Record<string, string> = {
   saadi: "السعدي",
   katheer: "ابن كثير",
@@ -64,7 +64,12 @@ export const CITATION_ATTRS = [
   "book",
   "grade",
   "book_name",
+  "author",
   "category_name",
+  "unit_type",
+  "page_start",
+  "page_end",
+  "book_type_label",
 ];
 export const CITATION_TAGS = [
   "quran",
@@ -74,10 +79,11 @@ export const CITATION_TAGS = [
   "books",
   "athar",
   "sunnah",
+  "study",
 ] as const;
 
 const CITATION_TAG_RE =
-  /<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([\s\S]*?)<\/\1>/g;
+  /<(quran|tafsir|hadith|book|books|athar|sunnah|study)\b([^>]*)>([\s\S]*?)<\/\1>/g;
 
 /** Answers saved before the backend dropped blank lines from card text can
  * hold one inside a tag, which ends the markdown HTML block and splits the
@@ -92,7 +98,7 @@ function readAttr(attrs: string, name: string): string | null {
 }
 
 /** Resolves (surah, ayah) from a verse citation id: quran is "2:255",
- * tafsir may carry a book prefix ("saadi:2:255"). */
+ * legacy tafsir may carry a book prefix ("saadi:2:255"). */
 export function parseVerseRef(
   tag: string,
   id: string | undefined,
@@ -110,6 +116,10 @@ export function parseVerseRef(
   };
 }
 
+function pageAttr(a: CitationAttrs): string {
+  return a.page_start ? `صفحة ${a.page_start}` : "";
+}
+
 /** Converts a message containing citation tags into clean Arabic plain
  * text: «text» [reference] — used when copying the whole response. */
 export function citationsToPlainText(content: string): string {
@@ -119,12 +129,12 @@ export function citationsToPlainText(content: string): string {
     (_match, tag: string, attrs: string, inner: string) => {
       const text = inner.trim();
       const id = readAttr(attrs, "id") ?? "";
+      const a = readCitationAttrs(attrs);
       let ref = "";
-      if (tag === "quran" || tag === "tafsir") {
+      if (tag === "quran") {
         const parsed = parseVerseRef(tag, id);
         const surah =
-          readAttr(attrs, "surah") ??
-          readAttr(attrs, "surah_number") ??
+          a.surah ?? readAttr(attrs, "surah_number") ??
           (parsed.surah !== undefined ? String(parsed.surah) : "");
         const ayah =
           readAttr(attrs, "ayah_number") ??
@@ -135,17 +145,28 @@ export function citationsToPlainText(content: string): string {
               ? `${surah}:${ayah}`
               : `${surah}: ${ayah}`
             : [surah, ayah].filter(Boolean).join("");
+      } else if (tag === "tafsir") {
+        const parsed = parseVerseRef(tag, id);
+        const surah = readAttr(attrs, "surah_number") ??
+          (parsed.surah !== undefined ? String(parsed.surah) : "");
+        const ayah = readAttr(attrs, "ayah_number") ??
+          (parsed.ayah !== undefined ? String(parsed.ayah) : "");
+        ref = surah && ayah
+          ? /^\d/.test(surah) ? `${surah}:${ayah}` : `${surah}: ${ayah}`
+          : [a.book_name, pageAttr(a)].filter(Boolean).join("، ");
       } else if (tag === "hadith") {
-        const book =
-          HADITH_BOOK_NAMES[readAttr(attrs, "book") ?? ""] ??
-          readAttr(attrs, "book") ??
-          "";
-        const number = id.split(":")[1]?.replace(/\.0$/, "") ?? "";
-        ref = [book, number ? `رقم ${number}` : ""].filter(Boolean).join("، ");
+        const legacyBook = readAttr(attrs, "book");
+        if (legacyBook) {
+          const book = HADITH_BOOK_NAMES[legacyBook] ?? legacyBook;
+          const number = id.split(":")[1]?.replace(/\.0$/, "") ?? "";
+          ref = [book, number ? `رقم ${number}` : ""].filter(Boolean).join("، ");
+        } else {
+          ref = [a.book_name, pageAttr(a)].filter(Boolean).join("، ");
+        }
       } else {
         ref =
-          readAttr(attrs, "book_name") ??
-          TAFSIR_BOOK_NAMES[readAttr(attrs, "tafsir_book") ?? ""] ??
+          a.book_name ??
+          TAFSIR_BOOK_NAMES[a.tafsir_book ?? ""] ??
           "";
       }
       return `«${text}»${ref ? ` [${ref}]` : ""}`;
@@ -160,8 +181,22 @@ export type CitationAttrs = {
   tafsir_book?: string;
   book?: string;
   book_name?: string;
+  author?: string;
   category_name?: string;
+  unit_type?: string;
+  page_start?: string | number;
+  page_end?: string | number;
+  book_type_label?: string;
 };
+
+function readCitationAttrs(attrs: string): CitationAttrs {
+  const out: CitationAttrs = {};
+  for (const key of CITATION_ATTRS) {
+    const value = readAttr(attrs, key);
+    if (value !== null) (out as Record<string, string>)[key] = value;
+  }
+  return out;
+}
 
 // The model's tag names that differ from the kinds notes store.
 const KIND_ALIAS: Record<string, string> = { books: "book", athar: "sunnah" };
@@ -175,25 +210,47 @@ export function describeCitation(kind: string, rawId: string | undefined, a: Cit
   let href: string | null = null;
   let copySuffix: string | null = null;
 
-  if (kind === "quran" || kind === "tafsir") {
+  const bookParts = [a.book_name, a.author, a.category_name, pageAttr(a)]
+    .filter(Boolean)
+    .join(" · ");
+
+  if (kind === "quran") {
     const parsed = parseVerseRef(kind, id);
     const surah = Number(a.surah_number ?? parsed.surah ?? NaN);
     const ayah = Number(a.ayah_number ?? parsed.ayah ?? NaN);
     const located = Number.isFinite(surah) && Number.isFinite(ayah);
     if (located) href = `/quran/${surah}/${ayah}`;
     const verse = located ? `${a.surah ?? `سورة ${surah}`}: ${ayah}` : a.surah;
-    const mufassir = TAFSIR_BOOK_NAMES[a.tafsir_book ?? id?.split(":")[0] ?? ""];
-    parts = [kind === "tafsir" && mufassir && `تفسير ${mufassir}`, verse];
-    if (kind === "quran" && a.surah && located) copySuffix = ` ﴿${a.surah}: ${ayah}﴾`;
+    parts = [verse];
+    if (a.surah && located) copySuffix = ` ﴿${a.surah}: ${ayah}﴾`;
+  } else if (kind === "tafsir") {
+    const parsed = parseVerseRef(kind, id);
+    const surah = Number(a.surah_number ?? parsed.surah ?? NaN);
+    const ayah = Number(a.ayah_number ?? parsed.ayah ?? NaN);
+    const located = Number.isFinite(surah) && Number.isFinite(ayah);
+    if (located) {
+      href = `/quran/${surah}/${ayah}`;
+      const mufassir = TAFSIR_BOOK_NAMES[a.tafsir_book ?? id?.split(":")[0] ?? ""];
+      const verse = `${a.surah ?? `سورة ${surah}`}: ${ayah}`;
+      parts = [mufassir && `تفسير ${mufassir}`, verse];
+    } else {
+      parts = [bookParts];
+    }
   } else if (kind === "hadith") {
-    const key = a.book ?? id?.split(":")[0] ?? "";
-    const book = HADITH_BOOK_NAMES[key] ?? key;
-    const number = id?.split(":")[1]?.replace(/\.0$/, "");
-    parts = [book, number && `حديث ${number}`];
-    // ponytail: tag ids carry the corpus id, not the local row id, and only 2 of 9
-    // books are seeded; sunnah.com until the /ref reader exists (plan Task 6).
-    if (a.book && number) href = `https://sunnah.com/${a.book}:${number}`;
-    if (book && number) copySuffix = `\n${book}، حديث رقم ${number}`;
+    const legacy = Boolean(a.book) || /^[a-z]+:[\d.]+$/.test(id ?? "");
+    if (legacy) {
+      const key = a.book ?? id?.split(":")[0] ?? "";
+      const book = HADITH_BOOK_NAMES[key] ?? key;
+      const number = id?.split(":")[1]?.replace(/\.0$/, "");
+      parts = [book, number && `حديث ${number}`];
+      if (a.book && number) href = `https://sunnah.com/${a.book}:${number}`;
+      if (book && number) copySuffix = `\n${book}، حديث رقم ${number}`;
+    } else {
+      parts = [bookParts];
+      if (bookParts) copySuffix = `\n${bookParts}`;
+    }
+  } else {
+    parts = [bookParts];
   }
   return { ref, source: parts.filter(Boolean).join(" · "), href, copySuffix };
 }

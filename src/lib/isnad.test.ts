@@ -44,3 +44,19 @@ test("a tree of one report among many keeps its words from the chat to the note"
   expect(answerMarkdown(answer)).toBe(isnadTag(isnad));
   expect(isnadWords(isnadTag(isnad))).toBe('شجرة أسانيد «حدثنا "هناد"…»');
 });
+
+test("curated fc450 chunk ids are accepted for isnad trees", () => {
+  expect(isnadOf("519:fc450:00002")).toEqual({ id: "519:fc450:00002" });
+  expect(cardIsnad("hadith", "519:fc450:00002", "عن عمر بن الخطاب قال سمعت رسول الله")).toEqual({ id: "519:fc450:00002" });
+  expect(cardIsnad("athar", "2900:fc450:00124", "حدثني محمد بن الحسين")).toEqual({
+    id: "2900:fc450:00124",
+    of: "حدثني محمد بن الحسين",
+  });
+  expect(cardIsnad("tafsir", "38:fc450:05424", "القول في تأويل الآية")).toBeNull();
+  expect(cardIsnad("tafsir", "38:fc450:05424", "قال ابن جرير: حَدَّثَنَا ابْنُ بَشَّارٍ قال حدثنا محمد")).toEqual({
+    id: "38:fc450:05424",
+    of: "حدثنا ابن بشار قال حدثنا محمد",
+  });
+  expect(cardIsnad("hadith_studies", "5821:fc450:00047", "مفردات الحديث إنما أداة حصر")).toBeNull();
+  expect(isnadOf("2:255")).toBeNull();
+});

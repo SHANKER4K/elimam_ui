@@ -5,8 +5,9 @@
 export const COLLECTION_KIND = {
   quran: "quran",
   hadith: "hadith",
+  athar: "sunnah",
   tafsir: "tafsir",
-  sunnah: "sunnah",
+  hadith_studies: "study",
   books: "book",
 } as const;
 
@@ -15,10 +16,11 @@ export const SLASH_COMMANDS = [
   { title: "آية", collection: "quran", aliases: ["aya", "ayah", "quran"] },
   { title: "حديث", collection: "hadith", aliases: ["hadith"] },
   { title: "شجرة أسانيد", collection: "hadith", tree: true, aliases: ["isnad", "sanad", "إسناد", "سند"] },
-  { title: "شجرة أسانيد أثر", collection: "sunnah", tree: true, aliases: ["isnad-athar", "إسناد أثر", "سند أثر"] },
-  { title: "أثر", collection: "sunnah", aliases: ["athar", "اثر"] },
+  { title: "شجرة أسانيد أثر", collection: "athar", tree: true, aliases: ["isnad-athar", "إسناد أثر", "سند أثر"] },
+  { title: "أثر", collection: "athar", aliases: ["athar", "اثر"] },
   { title: "قول", collection: "books", aliases: ["qawl", "book"] },
   { title: "تفسير", collection: "tafsir", aliases: ["tafsir"] },
+  { title: "شرح حديث", collection: "hadith_studies", aliases: ["study", "sharh", "شرح"] },
 ] as const;
 export type SourceCommand = (typeof SLASH_COMMANDS)[number];
 
@@ -46,7 +48,7 @@ export const HADITH_SLUG_TO_KEY: Record<string, string> = {
 // first Markdown save.
 export type NoteDoc = { md: string; legacy?: unknown[] };
 
-export const CITE_TAG_RE = /<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([^\n]*?)<\/\1>/g;
+export const CITE_TAG_RE = /<(quran|tafsir|hadith|book|books|athar|sunnah|study)\b([^>]*)>([^\n]*?)<\/\1>/g;
 // The isnad tree of a narration. The chat's tag carries the drawing too; a note keeps only its name.
 export const ISNAD_TAG_RE = /[ \t]*<isnad\b([^>]*)>[\s\S]*?<\/isnad>[ \t]*/g;
 // [[target]] or [[target|label]]; target is a note id or a title.
@@ -90,7 +92,7 @@ export function answerMarkdown(answer: string): string {
       return `\n\n${isnadTag({ id, of })}\n\n`;
     })
     .replace(
-      /[ \t]*<(quran|tafsir|hadith|book|books|athar|sunnah)\b([^>]*)>([\s\S]*?)<\/\1>[ \t]*/g,
+      /[ \t]*<(quran|tafsir|hadith|book|books|athar|sunnah|study)\b([^>]*)>([\s\S]*?)<\/\1>[ \t]*/g,
       (_m, kind: string, attrs: string, quote: string) =>
         `\n\n<${kind}${attrs.replace(/\s+/g, " ")}>${quote.replace(/\s+/g, " ").trim()}</${kind}>\n\n`,
     )
@@ -145,9 +147,11 @@ export function extractRefs(md: string): { citations: ExtractedCitation[]; links
 export function citationLabel(kind: string, refId: string, meta: Record<string, string>): string {
   const num = refId.split(":").at(-1)?.replace(/\.0$/, "");
   if (kind === "quran") return `القرآن الكريم، ${meta.surah ?? ""} ${meta.ayah_number ?? refId}`.trim();
-  if (kind === "tafsir") return `تفسير ${meta.tafsir_book ?? ""}، ${meta.surah ?? ""} ${meta.ayah_number ?? ""}`.trim();
-  if (kind === "hadith") return `${meta.book ?? refId.split(":")[0]}، حديث رقم ${num}`;
-  return [meta.book_name, meta.category_name].filter(Boolean).join("، ") || refId;
+  if (kind === "tafsir" && meta.tafsir_book) return `تفسير ${meta.tafsir_book}، ${meta.surah ?? ""} ${meta.ayah_number ?? ""}`.trim();
+  if (kind === "hadith" && !meta.book_name) return `${meta.book ?? refId.split(":")[0]}، حديث رقم ${num}`;
+  return [meta.book_name, meta.author, meta.category_name, meta.page_start && `صفحة ${meta.page_start}`]
+    .filter(Boolean)
+    .join("، ") || refId;
 }
 
 /** Portable Markdown: citation tags become quotes with footnotes, [[id|title]] becomes [[title]]. */
@@ -246,7 +250,7 @@ export type PickedCitation = {
   meta: Record<string, string>;
 };
 
-const META_KEYS = ["surah", "surah_number", "ayah_number", "tafsir_book", "book", "hadith_number", "book_name", "category_name"];
+const META_KEYS = ["surah", "surah_number", "ayah_number", "tafsir_book", "book", "hadith_number", "book_name", "author", "category_name", "page_start", "page_end", "heading", "unit_type", "book_type_label"];
 
 /**
  * Vector-search hit → citation block props. The ref id is rebuilt from the
@@ -264,7 +268,7 @@ export function hitToCitation(
     collection === "quran" && s && a ? `${s}:${a}`
     : collection === "tafsir" && t && s && a ? `${t}:${s}:${a}`
     : collection === "hadith" && b && n ? `${b}:${n}`
-    : String(payload.ids ?? payload.id ?? "");
+    : String(payload.ids ?? payload.chunk_id ?? payload.id ?? "");
   return {
     kind: COLLECTION_KIND[collection],
     refId,
