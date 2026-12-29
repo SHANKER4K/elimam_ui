@@ -92,6 +92,92 @@ export function joinCitationLines(content: string): string {
   return content.replace(CITATION_TAG_RE, (tag) => tag.replace(/\n\s*\n/g, "\n"));
 }
 
+function citationCardTexts(paragraph: string): string[] {
+  return [...paragraph.matchAll(CITATION_TAG_RE)].map((m) => m[3]);
+}
+
+function normalizedWords(text: string): Set<string> {
+  const words = stripDiacritics(text)
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .toLowerCase()
+    .match(/[\p{L}\p{N}]+/gu);
+  return new Set(words ?? []);
+}
+
+/** The model sometimes quotes the same source a second time right under the
+ * card. Similarity uses word overlap so re-tashkeel or a small addition still
+ * counts as the same text. */
+function echoesCard(quote: string, cards: string[]): boolean {
+  const q = normalizedWords(quote);
+  if (!q.size) return false;
+  return cards.some((card) => {
+    const c = normalizedWords(card);
+    if (!c.size) return false;
+    let shared = 0;
+    for (const w of q) if (c.has(w)) shared++;
+    return shared / Math.min(q.size, c.size) >= 0.6;
+  });
+}
+
+function dropEchoedQuoteParagraphs(block: string): string {
+  const lines = block.split("\n");
+  if (!lines.some((l) => /^\s*>/.test(l))) return block;
+
+  type Para = { inner: string[]; raw: string[] };
+  const paragraphs: Para[] = [];
+  let current: Para = { inner: [], raw: [] };
+  for (const line of lines) {
+    const inner = line.replace(/^\s*>\s?/, "");
+    if (!inner.trim()) {
+      if (current.raw.length) {
+        paragraphs.push(current);
+        current = { inner: [], raw: [] };
+      }
+    } else {
+      current.inner.push(inner);
+      current.raw.push(line);
+    }
+  }
+  if (current.raw.length) paragraphs.push(current);
+
+  const kept: Para[] = [];
+  let lastCards: string[] = [];
+  let changed = false;
+  for (const para of paragraphs) {
+    const text = para.inner.join("\n");
+    const cards = citationCardTexts(text);
+    if (cards.length) {
+      lastCards = cards;
+      kept.push(para);
+      continue;
+    }
+    const trimmed = text.trim();
+    if (lastCards.length && trimmed.startsWith("«") && echoesCard(trimmed, lastCards)) {
+      changed = true;
+      continue;
+    }
+    lastCards = [];
+    kept.push(para);
+  }
+  if (!changed) return block;
+  return kept.map((p) => p.raw.join("\n")).join("\n>\n");
+}
+
+/** Drops a blockquote paragraph that repeats the text of the citation card
+ * directly above it (the model writes both the card and a plain quote). */
+export function dedupeCitationQuotes(content: string): string {
+  return joinCitationLines(content)
+    .split(/(\n{2,})/)
+    .map((part) =>
+      part.startsWith("\n") || !part.includes("<")
+        ? part
+        : dropEchoedQuoteParagraphs(part),
+    )
+    .join("");
+}
+
 function readAttr(attrs: string, name: string): string | null {
   const m = attrs.match(new RegExp(`${name}="([^"]*)"`));
   return m ? m[1] : null;
@@ -124,7 +210,7 @@ function pageAttr(a: CitationAttrs): string {
  * text: «text» [reference] — used when copying the whole response. */
 export function citationsToPlainText(content: string): string {
   // An <isnad> holds a drawing's source, not words.
-  return content.replace(/<isnad\b[\s\S]*?<\/isnad>\s*/g, "").replace(
+  return dedupeCitationQuotes(content).replace(/<isnad\b[\s\S]*?<\/isnad>\s*/g, "").replace(
     CITATION_TAG_RE,
     (_match, tag: string, attrs: string, inner: string) => {
       const text = inner.trim();

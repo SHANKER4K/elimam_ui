@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { citationsToPlainText, describeCitation, HADITH_BOOK_NAMES, joinCitationLines } from "./citation";
+import { citationsToPlainText, dedupeCitationQuotes, describeCitation, HADITH_BOOK_NAMES, joinCitationLines } from "./citation";
 
 test("citationsToPlainText strips citation tags into clean Arabic quotes", () => {
   const input =
@@ -56,6 +56,59 @@ test("describeCitation drops the sanitizer's user-content- prefix", () => {
 test("joinCitationLines keeps a citation in one block, leaves prose paragraphs", () => {
   const msg = 'أول\n\n<athar id="9:642:51">كان\n\nمالك إماما</athar>\n\nآخر';
   expect(joinCitationLines(msg)).toBe('أول\n\n<athar id="9:642:51">كان\nمالك إماما</athar>\n\nآخر');
+});
+
+test("dedupeCitationQuotes drops a blockquote repeating the card above it", () => {
+  const card =
+    '<athar id="305:fc450:00000" book_name="السنة لعبد الله بن أحمد">١ - سَمِعْتُ أَبِي ﵀، يَقُولُ: " مَنْ قَالَ: الْقُرْآنُ مَخْلُوقٌ فَهُوَ عِنْدَنَا كَافِرٌ "،</athar>';
+  const msg = `**السنة — أثر ١**\n\n> ${card}\n>\n> «سَمِعْتُ أَبِي رحمه الله، يَقُولُ: مَنْ قَالَ: الْقُرْآنُ مَخْلُوقٌ فَهُوَ عِنْدَنَا كَافِرٌ».`;
+  expect(dedupeCitationQuotes(msg)).toBe(`**السنة — أثر ١**\n\n> ${card}`);
+  expect(citationsToPlainText(msg)).toBe(
+    "**السنة — أثر ١**\n\n> «١ - سَمِعْتُ أَبِي ﵀، يَقُولُ: \" مَنْ قَالَ: الْقُرْآنُ مَخْلُوقٌ فَهُوَ عِنْدَنَا كَافِرٌ \"،» [السنة لعبد الله بن أحمد]",
+  );
+});
+
+test("dedupeCitationQuotes keeps prose after the card's echoed quote", () => {
+  const msg = [
+    "> <book id=\"4109:fc450:00077\" book_name=\"رسالة السجزي\">والحاصل أن إطلاق تكفير هؤلاء مأثور عن السلف</book>",
+    ">",
+    "> «والحاصل أن إطلاق تكفير هؤلاء مأثور عن السلف، لكن لا يكفر المعين منهم».",
+    ">",
+    "> ويذكر في الموضع نفسه معنى ذلك.",
+  ].join("\n");
+  expect(dedupeCitationQuotes(msg)).toBe(
+    [
+      "> <book id=\"4109:fc450:00077\" book_name=\"رسالة السجزي\">والحاصل أن إطلاق تكفير هؤلاء مأثور عن السلف</book>",
+      ">",
+      "> ويذكر في الموضع نفسه معنى ذلك.",
+    ].join("\n"),
+  );
+});
+
+test("dedupeCitationQuotes keeps a multi-line card body intact", () => {
+  const msg = [
+    "> <book id=\"4109:fc450:00077\" book_name=\"رسالة السجزي\">باب منه",
+    "الملقي: سؤال",
+    "الشيخ: جواب</book>",
+    ">",
+    "> «باب منه الملقي سؤال الشيخ جواب»",
+  ].join("\n");
+  expect(dedupeCitationQuotes(msg)).toBe(
+    [
+      "> <book id=\"4109:fc450:00077\" book_name=\"رسالة السجزي\">باب منه",
+      "الملقي: سؤال",
+      "الشيخ: جواب</book>",
+    ].join("\n"),
+  );
+});
+
+test("dedupeCitationQuotes leaves an unrelated blockquote alone", () => {
+  const msg = [
+    "> <athar id=\"1:2\">نص الأثر</athar>",
+    ">",
+    "> «اقتباس مختلف تمامًا لا علاقة له بالأثر»",
+  ].join("\n");
+  expect(dedupeCitationQuotes(msg)).toBe(msg);
 });
 
 test("curated fc450 tags use book_name/author/page and study kind", () => {

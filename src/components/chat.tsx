@@ -78,7 +78,7 @@ import { CopyButton } from "@/components/copy-button";
 import { ErrorCard } from "@/components/error-card";
 import { formatToolDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { citationsToPlainText, joinCitationLines } from "@/lib/citation";
+import { citationsToPlainText, dedupeCitationQuotes, joinCitationLines } from "@/lib/citation";
 import { onQuestion, takeQuestion } from "@/lib/ask";
 import { rememberChat } from "@/components/chat-link";
 import { useSaveAnswer } from "@/components/notebook/use-notes";
@@ -511,10 +511,13 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
         );
       }
       const isUser = item.role === "user";
+      const content = isUser || item.error
+        ? item.content
+        : dedupeCitationQuotes(joinCitationLines(item.content));
       if (isUser) {
         question = item.content;
         answer = "";
-      } else if (!item.error) answer = `${answer}\n\n${item.content}`.trim();
+      } else if (!item.error) answer = `${answer}\n\n${content}`.trim();
       const next = items[i + 1];
       // an answer can come in several parts around its tool calls: the
       // actions belong to all of it, below the last part
@@ -539,7 +542,7 @@ export default function HomePage({ models }: { models: ChatModel[] }) {
               ) : (
                 <>
                   <div className="text-base leading-relaxed">
-                    <MessageResponse>{joinCitationLines(item.content)}</MessageResponse>
+                    <MessageResponse>{content}</MessageResponse>
                   </div>
                   {turnEnds && <AnswerActions question={question} answer={answer} />}
                 </>
